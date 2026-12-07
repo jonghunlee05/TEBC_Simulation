@@ -1,34 +1,44 @@
 """
 cmas_reactivity.py
 
-Rank rare-earth silicate EBC candidates by their thermodynamic reactivity
-with CMAS proxies (CaO, anorthite CaAl2Si2O8, MgO, and a model CMAS glass),
-using Materials Project DFT energies and
-pymatgen.analysis.interface_reactions.InterfacialReactivity.
+Rank rare-earth silicate EBC candidates by their thermodynamic tendency to
+react with CMAS, using Materials Project DFT energies.
 
 Phase diagrams are built per rare-earth element in the {RE, Si, O, Ca, Mg, Al}
 chemical system from MP GGA/GGA+U entries, then patched (phase_patch.py):
   * phases MP lacks -- above all the Ca2RE8(SiO4)6O2 apatite, which MP has
     only for La and Ce -- are added from MACE-MP-0 energies;
-  * Yb, which has no GGA data in MP, is rebuilt from r2SCAN anchors + MACE.
-Each diagram is evaluated twice:
-  * 0 K   -- DFT formation energies (as before);
-  * 1573 K (1300 C) -- Gibbs energies from the Bartel et al. (2018) SISSO
-    descriptor (pymatgen GibbsComputedStructureEntry), the primary ranking.
-Patched entries carry the MACE error measured on phases MP already has
-(sigma); the 1573 K screen is repeated with them shifted by -/+ sigma to give
-a lower/upper bound on every reaction energy.
+  * Yb, which has no GGA data in MP, is rebuilt from r2SCAN anchors and a
+    radius fit over its neighbours (MACE overbinds Yb phases).
+
+Two reactivity measures, both at 0 K (DFT energies):
+
+1. Apatite driving force (primary ranking). The degradation mechanism
+   reported for RE silicates in CMAS is dissolution and reprecipitation as
+   the oxyapatite Ca2RE8(SiO4)6O2. Its energy is evaluated per candidate as
+       x RE_aSi_bO_c + 2 CaSiO3 (+ SiO2) -> Ca2RE8(SiO4)6O2 (+ SiO2)
+   with CaSiO3 standing in for the Ca-silicate melt. eV per atom of
+   reactants; more negative = more prone to apatite formation.
+
+2. Interfacial worst case (secondary). pymatgen InterfacialReactivity
+   against CaO, anorthite, MgO and a model CMAS glass; most negative
+   reaction energy across proxies. In practice the CaO proxy sets it via
+   CaO + SiO2 -> Ca2SiO4, which is nearly RE-independent, so this measure
+   tracks silica extraction rather than RE chemistry.
+
+Both are repeated with patched entries shifted by -/+ their sigma.
+A 1573 K screen (Bartel et al. 2018 Gibbs descriptor) is kept only as a
+diagnostic: the descriptor's error (~50-60 meV/atom) is as large as the
+reaction energies, and it wrongly destabilises RE disilicates at 1573 K.
 
 Input  : rare_earth_silicates.csv    (95 RE-Si-O compounds with mp_ids)
          mlip/mace_results*.json     (from mlip/mace_calc.py)
 Outputs: written to output/ --
-         cmas_reactivity_ranking.csv  (every mp_id, least -> most reactive at 1573 K)
-         cmas_product_map.csv         (products per compound x proxy x T, classified
-                                       into structural families)
-         cmas_top_candidates.csv      (unique compounds ranked by worst case across
-                                       proxies at 1573 K, with -/+ sigma bounds,
+         cmas_reactivity_ranking.csv  (every mp_id, ranked by apatite driving force)
+         cmas_product_map.csv         (interfacial products per compound x proxy x T)
+         cmas_top_candidates.csv      (unique compounds, both measures with bounds,
                                        vs the Yb2Si2O7 baseline)
-         mace_transfer_validation.csv (MACE vs MP error on native phases)
+         mace_transfer_validation.csv (MACE vs MP; values used for Yb)
          run_<timestamp>.txt          (full console log of this run)
 """
 from __future__ import annotations
@@ -73,14 +83,17 @@ CMAS_PROXIES = {
     "modelCMAS": "Ca66Mg18Al26Si90O303",   # representative CMAS glass
 }
 PRIMARY_THERMO = ["GGA_GGA+U"]
-T_GIBBS = 1573                     # K (1300 C), within Bartel descriptor's 300-2000 K range
+T_GIBBS = 1573                     # K (1300 C); diagnostic only
 # Screens: label -> (temperature or None for 0 K, shift of patched entries in sigma)
-SCREENS = {"0K": (None, 0), "1573K": (T_GIBBS, 0),
-           "1573K_lo": (T_GIBBS, -1), "1573K_hi": (T_GIBBS, +1)}
-PRIMARY = "1573K"
+SCREENS = {"0K": (None, 0), "0K_lo": (None, -1), "0K_hi": (None, +1),
+           "1573K": (T_GIBBS, 0)}
+PRIMARY = "0K"
+
+APATITE = Composition("Ca2Si6O26")      # RE8 added per element below
+CA_SOURCE = "CaSiO3"                    # stands in for the Ca-silicate melt
 
 # Compounds absent from MP but needed for the trend check and the Pareto
-# shortlist; their energies come from phase_patch (MACE).
+# shortlist; their energies come from phase_patch.
 EXTRA_CANDIDATES = [{"material_id": "substituted", "formula": "Yb2SiO5",
                      "rare_earth": "Yb", "space_group": "C2/c (from Lu2SiO5)"}]
 
@@ -110,8 +123,9 @@ def ensure_cache(re_elem: str) -> None:
         pickle.dump((PhaseDiagram(entries), PRIMARY_THERMO[0]), fh)
 
 
-def build_diagram(re_elem: str, temp: int | None, shift: float) -> PhaseDiagram:
-    entries = phase_patch.patched_entries(re_elem, shift_eV_per_atom=shift)
+def build_diagram(re_elem: str, temp: int | None, k_sigma: float,
+                  sigma_mace: float) -> PhaseDiagram:
+    entries = phase_patch.patched_entries(re_elem, k_sigma=k_sigma, sigma_mace=sigma_mace)
     if temp is not None:
         entries = GibbsComputedStructureEntry.from_entries(entries, temp=temp)
     return PhaseDiagram(entries)
@@ -131,6 +145,37 @@ def min_reaction(c1: Composition, c2: Composition, pd_: PhaseDiagram):
         return None, None
     best = min(kinks, key=lambda k: k[2])
     return float(best[2]), str(best[3])
+
+
+def apatite_driving_force(formula: str, re_elem: str, pd_: PhaseDiagram):
+    """Energy (eV per atom of reactants) of
+        x RE_aSi_bO_c + 2 CaSiO3 -> Ca2RE8Si6O26 + z SiO2
+    (z < 0 means SiO2 is consumed). Reactants at their hull energy; the
+    apatite at the energy of its lowest entry (MP or patched). Returns
+    (energy, reaction string), or (None, reason) if the candidate is not a
+    charge-balanced RE3+ silicate."""
+    comp = Composition(formula)
+    if set(map(str, comp.elements)) != {re_elem, "Si", "O"}:
+        return None, "not an RE-Si-O compound"
+    a, b, o = comp[re_elem], comp["Si"], comp["O"]
+    if abs(3 * a + 4 * b - 2 * o) > 1e-6:
+        return None, "not charge-balanced as RE3+ (mixed valence or reduced)"
+    ap = Composition({re_elem: 8, "Ca": 2, "Si": 6, "O": 26})
+    ap_entries = [e for e in pd_.all_entries
+                  if e.composition.reduced_formula == ap.reduced_formula]
+    if not ap_entries:
+        return None, "no apatite entry"
+    e_ap = min(e.energy_per_atom for e in ap_entries) * ap.num_atoms
+    x = 8 / a
+    z = x * b + 2 - 6                    # SiO2 balance
+    hull = lambda f: pd_.get_hull_energy_per_atom(Composition(f)) * Composition(f).num_atoms
+    sio2 = hull("SiO2")
+    e_react = x * hull(formula) + 2 * hull(CA_SOURCE) + (-z * sio2 if z < 0 else 0)
+    e_prod = e_ap + (z * sio2 if z > 0 else 0)
+    n_react = x * comp.num_atoms + 2 * Composition(CA_SOURCE).num_atoms + (-3 * z if z < 0 else 0)
+    lhs = f"{x:.4g} {formula} + 2 {CA_SOURCE}" + (f" + {-z:.4g} SiO2" if z < 0 else "")
+    rhs = f"{ap.formula.replace(' ', '')}" + (f" + {z:.4g} SiO2" if z > 0 else "")
+    return (e_prod - e_react) / n_react, f"{lhs} -> {rhs}"
 
 
 # --------------------------------------------------------------------------
@@ -194,13 +239,14 @@ def classify_product(formula: str) -> str:
 
 
 
+
 def write_product_map(pair_results: dict, path: Path) -> pd.DataFrame:
-    """One row per (compound, proxy, screen in 0K/1573K): the reaction, its
-    products, and their structural families. A zero reaction energy means
-    no favorable reaction, recorded as '(no reaction)'."""
+    """One row per (compound, proxy, screen in 0K/1573K): the interfacial
+    reaction, its products, and their structural families. A zero reaction
+    energy means no favorable reaction, recorded as '(no reaction)'."""
     rows = []
     for (re_elem, formula), row in pair_results.items():
-        for screen in ("0K", PRIMARY):
+        for screen in ("0K", "1573K"):
             for label in CMAS_PROXIES:
                 reaction = row.get(f"rxn_{label}_{screen}")
                 energy = row.get(f"dE_{label}_{screen}")
@@ -232,52 +278,55 @@ def worst_case(row: dict, screen: str):
 
 
 def write_top_candidates(pair_results: dict, path: Path) -> pd.DataFrame:
-    """Rank unique (RE, formula) candidates by their worst-case reaction energy
-    across all proxies at 1573 K -- a coating must resist every CMAS component,
-    so the most reactive proxy sets the score. Least reactive (highest) first.
-    `worst_lo`/`worst_hi` re-evaluate with patched entries shifted by -/+ sigma."""
+    """Unique (RE, formula) candidates ranked by apatite driving force
+    (least negative = least prone to apatite formation first), with the
+    interfacial worst case as a secondary measure. *_lo / *_hi re-evaluate
+    with patched entries shifted by -/+ sigma."""
     rows = []
     for (re_elem, formula), row in pair_results.items():
-        proxy, worst = worst_case(row, PRIMARY)
-        if worst is None:
-            continue
+        proxy, worst = worst_case(row, "0K")
         rec = {"rare_earth": re_elem, "formula": formula,
+               "apatite_dE_eV_per_atom": row.get("apatite_0K"),
+               "apatite_lo_eV_per_atom": row.get("apatite_0K_lo"),
+               "apatite_hi_eV_per_atom": row.get("apatite_0K_hi"),
+               "apatite_reaction": row.get("apatite_rxn"),
                "worst_case_proxy": proxy,
                "worst_case_energy_eV_per_atom": worst,
-               "worst_lo_eV_per_atom": worst_case(row, "1573K_lo")[1],
-               "worst_hi_eV_per_atom": worst_case(row, "1573K_hi")[1],
-               "worst_case_0K_eV_per_atom": worst_case(row, "0K")[1],
+               "worst_lo_eV_per_atom": worst_case(row, "0K_lo")[1],
+               "worst_hi_eV_per_atom": worst_case(row, "0K_hi")[1],
+               "worst_case_1573K_diagnostic_eV_per_atom": worst_case(row, "1573K")[1],
                "patched_products": row.get("patched_products", ""),
                "is_baseline": formula == BASELINE_FORMULA}
         for lbl in CMAS_PROXIES:
-            rec[f"dG1573_{lbl}_eV_per_atom"] = row.get(f"dE_{lbl}_{PRIMARY}")
+            rec[f"dE0K_{lbl}_eV_per_atom"] = row.get(f"dE_{lbl}_0K")
         rows.append(rec)
     tc = (pd.DataFrame(rows)
-          .sort_values("worst_case_energy_eV_per_atom", ascending=False)
+          .sort_values(["apatite_dE_eV_per_atom", "worst_case_energy_eV_per_atom"],
+                       ascending=False, na_position="last")
           .reset_index(drop=True))
     tc.insert(0, "rank", tc.index + 1)
-    base = tc.loc[tc["is_baseline"], "worst_case_energy_eV_per_atom"]
+    base = tc.loc[tc["is_baseline"]]
     if not base.empty:
-        tc["delta_vs_baseline_eV_per_atom"] = (
-            tc["worst_case_energy_eV_per_atom"] - base.iloc[0])
+        tc["apatite_delta_vs_baseline_eV_per_atom"] = (
+            tc["apatite_dE_eV_per_atom"] - base["apatite_dE_eV_per_atom"].iloc[0])
     tc.to_csv(path, index=False)
     return tc
 
 
 def mace_sigma() -> float:
-    """RMS error of MACE vs MP on native (non-oxide) phases, eV/atom."""
+    """RMS error of MACE vs MP on native phases (eV/atom); also writes the
+    transfer table and prints the Yb cross-checks."""
     tr = pd.DataFrame(phase_patch.transfer_report())
     tr.to_csv(TRANSFER_CSV, index=False)
-    err = tr.loc[tr["origin"] == "native", "error_eV_per_atom"].dropna()
+    err = tr["error_eV_per_atom"].dropna()
     sigma = float(np.sqrt((err ** 2).mean()))
-    print(f"MACE transfer check on {len(err)} native phases: "
-          f"RMSE {sigma*1000:.1f} meV/atom, mean {err.mean()*1000:+.1f} meV/atom "
-          f"-> sigma for patched entries")
-    yb = tr[(tr.rare_earth == "Yb") & (tr.phase == "RE2Si2O7")]
-    if not yb.empty:
-        r = yb.iloc[0]
-        print(f"Yb2Si2O7 cross-check: MACE {r.mace_eV_per_atom:+.4f} vs "
-              f"r2SCAN+offset {r.mp_gga_eV_per_atom:+.4f} eV/atom  [{r.origin}]")
+    print(f"MACE vs MP on {len(err)} native phases: RMSE {sigma*1000:.1f} meV/atom, "
+          f"mean {err.mean()*1000:+.1f} meV/atom -> sigma for MACE-patched entries")
+    print("Yb phases (formation from oxides, meV/atom): MACE | radius fit | used (sigma, origin)")
+    for r in tr[tr.rare_earth == "Yb"].itertuples():
+        print(f"  {r.formula:12s} {1000*r.mace_eV_per_atom:7.1f} | "
+              f"{1000*r.radius_fit_eV_per_atom:7.1f} | {1000*r.used_eV_per_atom:7.1f} "
+              f"(+/- {1000*r.used_sigma_eV_per_atom:.1f}, {r.used_origin})")
     return sigma
 
 
@@ -301,9 +350,9 @@ def main() -> None:
         print(f"\n=== {re_elem}: {len(sub)} entries, "
               f"{sub['formula'].nunique()} unique formulas ===")
         ensure_cache(re_elem)
-        pds = {name: build_diagram(re_elem, temp, k * sigma)
+        pds = {name: build_diagram(re_elem, temp, k, sigma)
                for name, (temp, k) in SCREENS.items()}
-        patched = [e for e in phase_patch.patched_entries(re_elem)
+        patched = [e for e in phase_patch.patched_entries(re_elem, sigma_mace=sigma)
                    if str(e.entry_id).startswith("patch-")]
         patched_formulas = {e.composition.reduced_formula for e in patched}
         print(f"  PD: {len(pds['0K'].all_entries)} entries "
@@ -312,6 +361,11 @@ def main() -> None:
         for formula in sorted(sub["formula"].unique()):
             c1 = Composition(formula)
             row: dict = {"rare_earth": re_elem, "formula": formula}
+            for screen in ("0K", "0K_lo", "0K_hi"):
+                e, rxn = apatite_driving_force(formula, re_elem, pds[screen])
+                row[f"apatite_{screen}"] = e
+                if screen == "0K":
+                    row["apatite_rxn"] = rxn
             used_patch = set()
             for screen, pd_ in pds.items():
                 for label, proxy in CMAS_PROXIES.items():
@@ -324,16 +378,17 @@ def main() -> None:
                     prods = set(parse_products(rxn))
                     if screen == PRIMARY:
                         used_patch |= prods & patched_formulas
-                    if e is not None and e < -1e-6 and prods & ELEMENTAL_PRODUCT:
-                        elemental_hits.append((formula, label, screen, rxn))
+                    if (screen == PRIMARY and e is not None and e < -1e-6
+                            and prods & ELEMENTAL_PRODUCT):
+                        elemental_hits.append((formula, label, rxn))
             row["patched_products"] = ", ".join(sorted(used_patch))
             pair_results[(re_elem, formula)] = row
-            fmt = lambda v: " none  " if v is None else f"{v:+.4f}"
-            print(f"  {formula:14s}  " + "  ".join(
-                f"{label}: {fmt(row[f'dE_{label}_{PRIMARY}'])}" for label in CMAS_PROXIES)
-                + (f"   [patched: {row['patched_products']}]" if used_patch else ""))
+            ap = row["apatite_0K"]
+            wp, wv = worst_case(row, PRIMARY)
+            print(f"  {formula:14s}  apatite {'  n/a  ' if ap is None else f'{ap:+.4f}'}  "
+                  f"interfacial worst {'  n/a  ' if wv is None else f'{wv:+.4f}'} ({wp})")
 
-    print(f"\nSanity: {len(elemental_hits)} favorable reactions with elemental "
+    print(f"\nSanity: {len(elemental_hits)} favorable 0 K reactions with elemental "
           f"products (metal / O2) -- should be 0")
     for h in elemental_hits[:10]:
         print("   ", h)
@@ -343,14 +398,14 @@ def main() -> None:
     for _, row in df.iterrows():
         rxn = pair_results.get((row["rare_earth"], row["formula"]), {})
         out_row = row.to_dict()
-        out_row["worst_case_1573K_eV_per_atom"] = worst_case(rxn, PRIMARY)[1]
+        out_row["apatite_dE_eV_per_atom"] = rxn.get("apatite_0K")
+        out_row["worst_case_0K_eV_per_atom"] = worst_case(rxn, PRIMARY)[1]
         for k, v in rxn.items():
             if k.startswith("dE_") and k.endswith(("_0K", "_1573K")):
                 out_row[k + "_eV_per_atom"] = v
         enriched.append(out_row)
     out = (pd.DataFrame(enriched)
-           .sort_values("worst_case_1573K_eV_per_atom", ascending=False,
-                        na_position="last"))
+           .sort_values("apatite_dE_eV_per_atom", ascending=False, na_position="last"))
     out.to_csv(OUTPUT_CSV, index=False)
     print(f"\nWrote {len(out)} ranked compounds to {OUTPUT_CSV.name}")
 
@@ -363,7 +418,7 @@ def main() -> None:
               .groupby(["family", "proxy"]).size()
               .unstack(fill_value=0)
               .reindex(columns=list(CMAS_PROXIES), fill_value=0))
-    print(f"Product families x proxy at {PRIMARY} (reaction count):")
+    print(f"Interfacial product families x proxy at {PRIMARY} (reaction count):")
     print(counts.to_string())
 
     # --- Output 3: top candidates ----------------------------------------
@@ -372,15 +427,14 @@ def main() -> None:
     shown = tc.head(TOP_N)
     if not tc.loc[tc["is_baseline"]].empty:
         shown = pd.concat([shown, tc.loc[tc["is_baseline"]]]).drop_duplicates("rank")
-    print(f"\nTop {TOP_N} least-reactive candidates at {T_GIBBS} K "
-          f"(worst case across {len(CMAS_PROXIES)} proxies; [lo, hi] = -/+ sigma):")
+    f4 = lambda v: "   n/a " if pd.isna(v) else f"{v:+.4f}"
+    print(f"\nTop {TOP_N} by apatite driving force at 0 K ([lo, hi] = -/+ sigma):")
     for _, r in shown.iterrows():
         tag = "   [baseline]" if r["is_baseline"] else ""
         print(f"  #{int(r['rank']):<3} {r['rare_earth']:<3} {r['formula']:<18} "
-              f"{r['worst_case_energy_eV_per_atom']:+.4f} "
-              f"[{r['worst_lo_eV_per_atom']:+.4f}, {r['worst_hi_eV_per_atom']:+.4f}] "
-              f"eV/atom ({r['worst_case_proxy']}), 0K {r['worst_case_0K_eV_per_atom']:+.4f}"
-              f"{tag}")
+              f"apatite {f4(r['apatite_dE_eV_per_atom'])} "
+              f"[{f4(r['apatite_lo_eV_per_atom'])}, {f4(r['apatite_hi_eV_per_atom'])}]  "
+              f"interfacial {f4(r['worst_case_energy_eV_per_atom'])}{tag}")
 
 
 class _Tee:

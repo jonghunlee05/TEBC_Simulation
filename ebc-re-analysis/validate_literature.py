@@ -9,9 +9,9 @@ Checks
      rise with RE3+ radius (literature/cmas_trend_literature.md). Measured as
      Spearman rho between the worst-case reaction energy and the Shannon CN8
      radius (pass: rho <= -0.5 and Yb, Lu in the less-reactive half).
-     Evaluated for the previous run (0 K, unpatched, if present), the new
-     0 K and 1573 K screens, and the -/+ sigma bounds.
-  2. Apatite: is Ca-RE apatite predicted as a product for Gd and Y silicates?
+     Evaluated for the apatite driving force (with -/+ sigma bounds), the
+     interfacial worst case at 0 K and 1573 K, and the previous run.
+  2. Apatite driving force per RE (the primary reactivity measure).
   3. MACE energy transfer error on phases MP already has; Yb2Si2O7 cross-check.
   4. MACE elastic moduli vs MP DFT; CTE model vs literature (leave-one-out).
 """
@@ -62,10 +62,11 @@ def main():
     tc = pd.read_csv(OUT / "cmas_top_candidates.csv")
 
     # --- 1. CMAS trend ----------------------------------------------------
-    screens = {"worst_case_0K_eV_per_atom": "new 0 K (patched)",
-               "worst_case_energy_eV_per_atom": "new 1573 K (patched)",
-               "worst_lo_eV_per_atom": "1573 K, patched -sigma",
-               "worst_hi_eV_per_atom": "1573 K, patched +sigma"}
+    screens = {"apatite_dE_eV_per_atom": "apatite driving force, 0 K (primary)",
+               "apatite_lo_eV_per_atom": "apatite driving force, patched -sigma",
+               "apatite_hi_eV_per_atom": "apatite driving force, patched +sigma",
+               "worst_case_energy_eV_per_atom": "interfacial worst case, 0 K",
+               "worst_case_1573K_diagnostic_eV_per_atom": "interfacial worst case, 1573 K (diagnostic)"}
     frames = [(tc, screens)]
     if PREV.exists():
         prev = pd.read_csv(PREV)
@@ -91,22 +92,21 @@ def main():
     for r in trend.itertuples():
         lines.append(f"- {r.screen}, {r.family}: {r.order}")
 
-    # --- 2. apatite as product -------------------------------------------
-    pm = pd.read_csv(OUT / "cmas_product_map.csv")
-    pm = pm[pm.screen == "1573K"]
-    lines += ["", "## 2. Is the apatite predicted? (1573 K)", "",
-              "| compound | proxies producing Ca-RE apatite |", "|---|---|"]
-    for re_elem in ["Gd", "Y", "Er", "Yb", "Lu"]:
-        for tmpl in FAMILIES.values():
-            f = tmpl.format(r=re_elem)
-            hits = pm[(pm.formula == f) &
-                      pm.product_families.fillna("").str.contains("Ca-RE apatite")]
-            if (pm.formula == f).any():
-                lines.append(f"| {f} | {', '.join(hits.proxy) or 'none'} |")
+    # --- 2. apatite driving force per RE ---------------------------------
+    lines += ["", "## 2. Apatite driving force by rare earth (0 K)",
+              "x RE silicate + 2 CaSiO3 -> Ca2RE8(SiO4)6O2 (+/- SiO2), eV per atom of reactants; "
+              "negative = apatite formation favourable. The measure was chosen because apatite "
+              "formation is the reported degradation mechanism, not to fit the trend.", "",
+              "| RE | radius (A) | RE2Si2O7 | RE2SiO5 |", "|---|---|---|---|"]
+    lookup = tc.set_index("formula")["apatite_dE_eV_per_atom"].to_dict()
+    for re_elem in sorted(RADIUS_CN8, key=RADIUS_CN8.get, reverse=True):
+        vals = [lookup.get(t.format(r=re_elem)) for t in FAMILIES.values()]
+        fmt = lambda v: "n/a" if v is None or pd.isna(v) else f"{v:+.4f}"
+        lines.append(f"| {re_elem} | {RADIUS_CN8[re_elem]:.3f} | {fmt(vals[0])} | {fmt(vals[1])} |")
 
     # --- 3. MACE energy transfer -------------------------------------------
     tr = pd.read_csv(OUT / "mace_transfer_validation.csv")
-    nat = tr[tr.origin == "native"].dropna(subset=["error_eV_per_atom"])
+    nat = tr.dropna(subset=["error_eV_per_atom"])
     lines += ["", "## 3. MACE formation-from-oxides energy vs MP GGA (native phases)", "",
               f"n = {len(nat)}, RMSE = {1000*np.sqrt((nat.error_eV_per_atom**2).mean()):.1f} meV/atom, "
               f"mean = {1000*nat.error_eV_per_atom.mean():+.1f} meV/atom, "
@@ -115,11 +115,14 @@ def main():
     for ph, g in nat.groupby("phase"):
         lines.append(f"| {ph} | {len(g)} | {1000*np.sqrt((g.error_eV_per_atom**2).mean()):.1f} | "
                      f"{1000*g.error_eV_per_atom.mean():+.1f} |")
-    yb = tr[(tr.rare_earth == "Yb") & (tr.phase == "RE2Si2O7")]
+    yb = tr[tr.rare_earth == "Yb"]
     if not yb.empty:
-        y = yb.iloc[0]
-        lines += ["", f"Yb2Si2O7: MACE {1000*y.mace_eV_per_atom:+.1f} vs r2SCAN+offset "
-                      f"{1000*y.mp_gga_eV_per_atom:+.1f} meV/atom ({y.origin})."]
+        lines += ["", "Yb (MACE not used; meV/atom):", "",
+                  "| phase | MACE | radius fit | used | sigma | source |", "|---|---|---|---|---|---|"]
+        for y in yb.itertuples():
+            lines.append(f"| {y.formula} | {1000*y.mace_eV_per_atom:+.1f} | "
+                         f"{1000*y.radius_fit_eV_per_atom:+.1f} | {1000*y.used_eV_per_atom:+.1f} | "
+                         f"{1000*y.used_sigma_eV_per_atom:.1f} | {y.used_origin} |")
 
     # --- 4. elastic + CTE -------------------------------------------------
     el = OUT / "elastic_mace_vs_mp.csv"

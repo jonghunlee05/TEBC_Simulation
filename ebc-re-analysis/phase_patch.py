@@ -21,7 +21,12 @@ ranking by database coverage rather than chemistry:
        reactions, which never compete here);
      * Yb2Si2O7 from its r2SCAN formation-from-oxides energy, shifted by the
        mean GGA - r2SCAN offset of the same reaction for Lu, Tm and Er;
-     * the remaining Yb phases from MACE, as in (1).
+     * the remaining Yb phases (X2 monosilicate, apatite, garnet,
+       perovskite) from a quadratic fit of formation-from-oxides energy vs
+       RE3+ radius over the neighbouring REs. MACE is not used for Yb: it
+       overbinds every Yb phase by 20-140 meV/atom against that trend
+       (it was trained on MP's retired Yb GGA data). The fit reproduces the
+       r2SCAN-based Yb2Si2O7 value to within a few meV/atom.
 
 `transfer_report()` measures MACE's error on phases MP already has, which is
 the uncertainty applied to patched entries downstream.
@@ -149,9 +154,76 @@ def yb_disilicate_offset() -> tuple[float, float]:
     return float(np.mean(d)), float(np.std(d))
 
 
-def patched_entries(re_elem: str, shift_eV_per_atom: float = 0.0):
-    """Base MP entries for `re_elem` plus patch entries. `shift_eV_per_atom`
-    moves every MACE-patched entry up/down (uncertainty bounds)."""
+# Shannon ionic radii, RE3+ in 8-fold coordination (Angstrom).
+RADIUS_CN8 = {"La": 1.160, "Ce": 1.143, "Pr": 1.126, "Nd": 1.109, "Sm": 1.079,
+              "Eu": 1.066, "Gd": 1.053, "Tb": 1.040, "Dy": 1.027, "Ho": 1.015,
+              "Y": 1.019, "Er": 1.004, "Tm": 0.994, "Yb": 0.985, "Lu": 0.977,
+              "Sc": 0.870}
+# REs used for the radius fit that replaces MACE for Yb. Excluded: Yb itself,
+# Ce and Eu (mixed valence under GGA+U), Sc (far outside the lanthanide range).
+FIT_RE = ["La", "Pr", "Nd", "Sm", "Gd", "Tb", "Dy", "Ho", "Y", "Er", "Tm", "Lu"]
+FIT_DEGREE = 2
+
+
+@lru_cache(None)
+def _base_pd(re_elem: str) -> PhaseDiagram:
+    return PhaseDiagram(_base_entries(re_elem))
+
+
+@lru_cache(None)
+def mp_rxn_per_atom(re_elem: str, phase: str) -> float | None:
+    """MP GGA formation-from-oxides energy (eV/atom) of the lowest polymorph
+    of a native phase, or None if MP lacks it."""
+    info = _manifest()["phases"].get(f"phase_{re_elem}_{phase}")
+    if info is None or info["origin"] != "native" or re_elem == "Yb":
+        return None
+    pd_ = _base_pd(re_elem)
+    comp = Composition(info["formula"])
+    e_entry = min(pd_.get_hull_energy_per_atom(comp) + pd_.get_e_above_hull(e)
+                  for e in pd_.all_entries
+                  if e.composition.reduced_formula == comp.reduced_formula)
+    ref = sum(n * pd_.get_hull_energy_per_atom(Composition(ox)) * Composition(ox).num_atoms
+              for ox, n in oxide_recipe(comp, re_elem).items())
+    return (e_entry * comp.num_atoms - ref) / comp.num_atoms
+
+
+def best_rxn_per_atom(re_elem: str, phase: str) -> float:
+    """MP value where MP has the phase, MACE otherwise (eV/atom)."""
+    v = mp_rxn_per_atom(re_elem, phase)
+    if v is not None:
+        return v
+    name = f"phase_{re_elem}_{phase}"
+    formula = _manifest()["phases"][name]["formula"]
+    return mace_rxn_energy(name, formula, re_elem) / Composition(formula).num_atoms
+
+
+@lru_cache(None)
+def radius_fit(phase: str) -> tuple[np.ndarray, float]:
+    """Quadratic fit of formation-from-oxides energy (eV/atom) vs radius over
+    FIT_RE; returns (coefficients, RMSE)."""
+    r = np.array([RADIUS_CN8[x] for x in FIT_RE])
+    e = np.array([best_rxn_per_atom(x, phase) for x in FIT_RE])
+    c = np.polyfit(r, e, FIT_DEGREE)
+    return c, float(np.sqrt(np.mean((e - np.polyval(c, r)) ** 2)))
+
+
+def yb_rxn_per_atom(phase: str) -> tuple[float, float, str]:
+    """(energy eV/atom, sigma eV/atom, origin) for a Yb phase.
+    MACE is not used for Yb: it overbinds every Yb phase by 20-140 meV/atom
+    against the radius trend (it was trained on MP's retired Yb GGA data)."""
+    c, rmse = radius_fit(phase)
+    fit = float(np.polyval(c, RADIUS_CN8["Yb"]))
+    if phase == "RE2Si2O7":
+        off, sd = yb_disilicate_offset()
+        val = r2scan_rxn_energy_per_atom("Yb2Si2O7", "Yb", R2_TT) + off
+        return val, float(np.hypot(sd, val - fit)), "r2SCAN + neighbour GGA offset"
+    return fit, rmse, f"radius fit (deg {FIT_DEGREE}, {len(FIT_RE)} REs)"
+
+
+def patched_entries(re_elem: str, k_sigma: float = 0.0, sigma_mace: float = 0.0):
+    """Base MP entries for `re_elem` plus patch entries. Every patched entry
+    carries its own sigma (MACE: `sigma_mace`; Yb: fit/anchor sigma) and is
+    shifted by k_sigma * sigma (uncertainty bounds)."""
     base = _base_entries(re_elem)
     extra = _yb_anchor_entries(base) if re_elem == "Yb" else []
     pd_ = PhaseDiagram(base + extra)
@@ -170,25 +242,24 @@ def patched_entries(re_elem: str, shift_eV_per_atom: float = 0.0):
             continue                                 # MP already has it
         comp = Composition(formula)
         ref = sum(n * hull_fu(ox) for ox, n in oxide_recipe(comp, re_elem).items())
-        if re_elem == "Yb" and info["phase"] == "RE2Si2O7":
-            off, _ = yb_disilicate_offset()
-            rxn = (r2scan_rxn_energy_per_atom(formula, "Yb", R2_TT) + off) * comp.num_atoms
-            origin = "r2SCAN + neighbour GGA offset"
+        if re_elem == "Yb":
+            per_atom, sigma, origin = yb_rxn_per_atom(info["phase"])
         else:
-            rxn = mace_rxn_energy(name, formula, re_elem)
-            rxn += shift_eV_per_atom * comp.num_atoms
-            origin = f"MACE ({info['origin']})"
+            per_atom = mace_rxn_energy(name, formula, re_elem) / comp.num_atoms
+            sigma, origin = sigma_mace, f"MACE ({info['origin']})"
+        rxn = (per_atom + k_sigma * sigma) * comp.num_atoms
         s = _structure_at_mace_volume(name)
         n_fu = s.composition.num_atoms / comp.num_atoms
         extra.append(ComputedStructureEntry(
             s, (ref + rxn) * n_fu, entry_id=f"patch-{name}",
-            data={"origin": origin, "phase": info["phase"]}))
+            data={"origin": origin, "phase": info["phase"], "sigma": sigma}))
     return base + extra
 
 
 def transfer_report():
-    """MACE vs MP-GGA formation-from-oxides energies on native phases, plus
-    the Yb2Si2O7 r2SCAN cross-check. Returns list of dict rows."""
+    """Per phase and RE: MACE vs MP GGA formation-from-oxides energy (native
+    phases give the MACE error), plus the value actually used for Yb and its
+    cross-checks. Returns list of dict rows."""
     rows = []
     for name, info in _manifest()["phases"].items():
         r, formula, phase = info["re"], info["formula"], info["phase"]
@@ -196,22 +267,16 @@ def transfer_report():
             continue
         comp = Composition(formula)
         e_mace = mace_rxn_energy(name, formula, r) / comp.num_atoms
+        e_mp = mp_rxn_per_atom(r, phase)
         row = {"rare_earth": r, "phase": phase, "formula": formula,
                "origin": info["origin"], "mace_eV_per_atom": e_mace,
-               "mp_gga_eV_per_atom": None, "error_eV_per_atom": None}
-        if info["origin"] == "native" and r != "Yb":
-            pd_ = PhaseDiagram(_base_entries(r))
-            e_entry = min(pd_.get_hull_energy_per_atom(comp) + pd_.get_e_above_hull(e)
-                          for e in pd_.all_entries
-                          if e.composition.reduced_formula == comp.reduced_formula)
-            ref = sum(n * pd_.get_hull_energy_per_atom(Composition(ox)) * Composition(ox).num_atoms
-                      for ox, n in oxide_recipe(comp, r).items())
-            e_gga = (e_entry * comp.num_atoms - ref) / comp.num_atoms
-            row.update(mp_gga_eV_per_atom=e_gga, error_eV_per_atom=e_mace - e_gga)
-        if r == "Yb" and phase == "RE2Si2O7":
-            off, sd = yb_disilicate_offset()
-            row["mp_gga_eV_per_atom"] = r2scan_rxn_energy_per_atom(formula, "Yb", R2_TT) + off
-            row["error_eV_per_atom"] = e_mace - row["mp_gga_eV_per_atom"]
-            row["origin"] = f"r2SCAN+offset (offset {off:+.4f} +/- {sd:.4f})"
+               "mp_gga_eV_per_atom": e_mp,
+               "error_eV_per_atom": None if e_mp is None else e_mace - e_mp,
+               "radius_fit_eV_per_atom": float(np.polyval(radius_fit(phase)[0], RADIUS_CN8[r])),
+               "used_eV_per_atom": e_mp if e_mp is not None else e_mace,
+               "used_sigma_eV_per_atom": None, "used_origin": "MP" if e_mp is not None else "MACE"}
+        if r == "Yb":
+            val, sig, origin = yb_rxn_per_atom(phase)
+            row.update(used_eV_per_atom=val, used_sigma_eV_per_atom=sig, used_origin=origin)
         rows.append(row)
     return rows

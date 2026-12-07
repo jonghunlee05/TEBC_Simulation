@@ -1,17 +1,19 @@
 """
 pareto_shortlist.py
 
-Combines CMAS reactivity (1573 K worst case across proxies, with -/+ sigma
-bounds) and CTE mismatch to SiC into a Pareto shortlist.
+Combines CMAS reactivity and CTE mismatch to SiC into a Pareto shortlist.
 
 Objectives
-  * maximise worst-case reaction energy at 1573 K (less negative = less reactive)
-  * minimise |alpha - alpha_SiC|
+  * maximise the apatite driving force at 0 K (less negative = less prone to
+    apatite formation), with -/+ sigma bounds from the patched entries
+  * minimise |alpha - alpha_SiC|, using the literature CTE where one exists
+    (its reported uncertainty) and the calibrated model otherwise (its
+    leave-one-out error, currently large: see validation_report.md)
 Fronts
   * nominal Pareto front on central values;
   * robust front: a candidate is kept unless another candidate beats it on
     both objectives by more than the combined uncertainty (reactivity
-    half-width of [lo, hi]; CTE LOO sigma). This is the defensible shortlist.
+    half-width of [lo, hi]; CTE sigma). This is the defensible shortlist.
 
 Inputs : output/cmas_top_candidates.csv, output/cte_modulus.csv
 Outputs: output/pareto_shortlist.csv, output/pareto_reactivity_vs_cte.png/.svg
@@ -58,31 +60,46 @@ def pareto_mask(react, mism, d_react=None, d_mism=None):
 def main():
     tc = pd.read_csv(OUT / "cmas_top_candidates.csv")
     cte = pd.read_csv(OUT / "cte_modulus.csv")
-    df = cte.merge(tc[["rare_earth", "formula", "worst_case_proxy",
-                       "worst_case_energy_eV_per_atom", "worst_lo_eV_per_atom",
-                       "worst_hi_eV_per_atom", "patched_products"]],
+    lit = pd.read_csv(HERE / "literature" / "cte_literature.csv")
+    sub = pd.read_csv(HERE / "literature" / "substrate.csv")
+    sic = sub[sub.material.str.startswith("SiC")].iloc[0]
+    df = cte.merge(tc[["rare_earth", "formula", "apatite_dE_eV_per_atom",
+                       "apatite_lo_eV_per_atom", "apatite_hi_eV_per_atom",
+                       "worst_case_energy_eV_per_atom", "worst_case_proxy",
+                       "patched_products"]],
                    on=["rare_earth", "formula"], how="inner")
-    df = df[df.born_stable]
-    df["abs_mismatch"] = df.cte_mismatch_SiC_1e6.abs()
-    df["react_halfwidth"] = (df.worst_hi_eV_per_atom - df.worst_lo_eV_per_atom).abs() / 2
+    df = df[df.born_stable & df.apatite_dE_eV_per_atom.notna()].copy()
+    lit_sigma = {(r.formula, r.space_group): r.uncertainty_1e6_per_K for r in lit.itertuples()}
+    sg = df.space_group.str.split().str[0]
+    has_lit = df.cte_literature_1e6.notna()
+    df["cte_used_1e6"] = df.cte_literature_1e6.where(has_lit, df.alpha_cal_1e6)
+    df["cte_used_sigma_1e6"] = [lit_sigma.get((f, g), np.nan) if h else a for f, g, h, a in
+                                zip(df.formula, sg, has_lit, df.alpha_sigma_1e6)]
+    df["cte_source"] = np.where(has_lit, "literature", "model")
+    df["cte_used_mismatch_1e6"] = df.cte_used_1e6 - sic.cte_1e6_per_K
+    df["abs_mismatch"] = df.cte_used_mismatch_1e6.abs()
+    df["mismatch_sigma"] = np.hypot(df.cte_used_sigma_1e6, sic.uncertainty_1e6_per_K)
+    df["react_halfwidth"] = (df.apatite_hi_eV_per_atom - df.apatite_lo_eV_per_atom).abs() / 2
 
-    r = df.worst_case_energy_eV_per_atom.values
+    r = df.apatite_dE_eV_per_atom.values
     m = df.abs_mismatch.values
     df["pareto_nominal"] = pareto_mask(r, m)
     df["pareto_robust"] = pareto_mask(r, m, df.react_halfwidth.values,
-                                      df.cte_mismatch_sigma_1e6.values)
+                                      df.mismatch_sigma.values)
     df["is_baseline"] = df.formula == BASELINE
-    df = df.sort_values(["pareto_nominal", "pareto_robust", "worst_case_energy_eV_per_atom"],
+    df = df.sort_values(["pareto_nominal", "pareto_robust", "apatite_dE_eV_per_atom"],
                         ascending=[False, False, False])
-    cols = ["formula", "space_group", "material_id", "worst_case_energy_eV_per_atom",
-            "worst_lo_eV_per_atom", "worst_hi_eV_per_atom", "worst_case_proxy",
-            "alpha_cal_1e6", "alpha_sigma_1e6", "cte_literature_1e6",
-            "cte_mismatch_SiC_1e6", "E_GPa", "K_GPa", "G_GPa", "e_above_hull",
-            "patched_products", "pareto_nominal", "pareto_robust", "is_baseline"]
+    cols = ["formula", "space_group", "material_id", "apatite_dE_eV_per_atom",
+            "apatite_lo_eV_per_atom", "apatite_hi_eV_per_atom",
+            "worst_case_energy_eV_per_atom", "worst_case_proxy",
+            "cte_used_1e6", "cte_used_sigma_1e6", "cte_source", "alpha_cal_1e6",
+            "cte_literature_1e6", "cte_used_mismatch_1e6", "E_GPa", "K_GPa", "G_GPa",
+            "e_above_hull", "patched_products", "pareto_nominal", "pareto_robust",
+            "is_baseline"]
     df[cols].to_csv(OUT / "pareto_shortlist.csv", index=False)
 
     print("Nominal Pareto front:")
-    print(df[df.pareto_nominal][cols[:4] + ["alpha_cal_1e6", "cte_mismatch_SiC_1e6"]]
+    print(df[df.pareto_nominal][cols[:4] + ["cte_used_1e6", "cte_source", "cte_used_mismatch_1e6"]]
           .round(3).to_string(index=False))
     print(f"\nRobust shortlist ({int(df.pareto_robust.sum())} of {len(df)} "
           f"not dominated beyond uncertainty):")
@@ -90,24 +107,24 @@ def main():
 
     # --- plot -----------------------------------------------------------
     fig, ax = plt.subplots(figsize=(8, 6))
-    yerr = np.vstack([np.abs(r - df.worst_lo_eV_per_atom.values),
-                      np.abs(df.worst_hi_eV_per_atom.values - r)])
+    yerr = np.vstack([np.abs(r - df.apatite_lo_eV_per_atom.values),
+                      np.abs(df.apatite_hi_eV_per_atom.values - r)])
     color = np.where(df.pareto_nominal, "#c0392b",
                      np.where(df.pareto_robust, "#e67e22", "#7f8c8d"))
-    ax.errorbar(m, r, xerr=df.cte_mismatch_sigma_1e6, yerr=yerr, fmt="none",
+    ax.errorbar(m, r, xerr=df.mismatch_sigma, yerr=yerr, fmt="none",
                 ecolor="#bdc3c7", elinewidth=0.8, zorder=1)
     ax.scatter(m, r, c=color, s=40, zorder=2, edgecolor="white", linewidth=0.5)
     front = df[df.pareto_nominal].sort_values("abs_mismatch")
-    ax.plot(front.abs_mismatch, front.worst_case_energy_eV_per_atom,
+    ax.plot(front.abs_mismatch, front.apatite_dE_eV_per_atom,
             color="#c0392b", lw=1, zorder=1)
     for row in df.itertuples():
         if row.pareto_robust or row.is_baseline:
-            ax.annotate(row.formula, (row.abs_mismatch, row.worst_case_energy_eV_per_atom),
+            ax.annotate(row.formula, (row.abs_mismatch, row.apatite_dE_eV_per_atom),
                         textcoords="offset points", xytext=(4, 4), fontsize=8,
                         fontweight="bold" if row.is_baseline else "normal")
-    ax.set_xlabel(r"|CTE mismatch to SiC|  ($10^{-6}$ K$^{-1}$)")
-    ax.set_ylabel("Worst-case CMAS reaction energy at 1573 K (eV/atom)\n"
-                  "higher = less reactive")
+    ax.set_xlabel(r"|CTE mismatch to SiC|  ($10^{-6}$ K$^{-1}$; literature where available)")
+    ax.set_ylabel("Apatite driving force, 0 K (eV/atom)\n"
+                  "higher = less prone to apatite formation")
     ax.set_title("RE silicate EBC candidates: CMAS reactivity vs CTE match")
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], marker="o", ls="", color=c, label=l) for c, l in
