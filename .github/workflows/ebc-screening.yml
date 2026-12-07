@@ -8,9 +8,20 @@ name: EBC CMAS screening
 #
 # Needs the repository secret MP_API_KEY (Materials Project API key).
 # Start it with:  gh workflow run ebc-screening.yml
+# Reuse MACE results from an earlier run (skips the mace stage):
+#                  gh workflow run ebc-screening.yml -f reuse_mace_run_id=<run id>
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_mace_run_id:
+        description: "Run id whose mace-shard-* artifacts to reuse (empty = recompute)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: ebc-screening
@@ -65,6 +76,7 @@ jobs:
 
   mace:
     needs: fetch
+    if: inputs.reuse_mace_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -105,6 +117,9 @@ jobs:
 
   screen:
     needs: [fetch, mace]
+    if: >-
+      always() && needs.fetch.result == 'success' &&
+      (needs.mace.result == 'success' || needs.mace.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -123,11 +138,22 @@ jobs:
         with:
           name: mace-inputs
           path: ebc-re-analysis/mlip
-      - uses: actions/download-artifact@v4
+      - name: MACE results from this run
+        if: inputs.reuse_mace_run_id == ''
+        uses: actions/download-artifact@v4
         with:
           pattern: mace-shard-*
           path: ebc-re-analysis/mlip
           merge-multiple: true
+      - name: MACE results from run ${{ inputs.reuse_mace_run_id }}
+        if: inputs.reuse_mace_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mace-shard-*
+          path: ebc-re-analysis/mlip
+          merge-multiple: true
+          run-id: ${{ inputs.reuse_mace_run_id }}
+          github-token: ${{ github.token }}
       - name: Check MACE coverage
         run: |
           python - <<'EOF'

@@ -132,9 +132,10 @@ def main():
     print(chk[["formula", "K_GPa", "K_mp_GPa", "G_GPa", "G_mp_GPa"]].round(1).to_string(index=False))
 
     # --- calibrate CTE against literature --------------------------------
-    lit = pd.read_csv(LIT / "cte_literature.csv")
+    lit = (pd.read_csv(LIT / "cte_literature.csv")
+           .rename(columns={"space_group": "lit_space_group"}))
     df["sg_short"] = df.space_group.str.split().str[0]
-    cal = lit.merge(df, left_on=["formula", "space_group"],
+    cal = lit.merge(df, left_on=["formula", "lit_space_group"],
                     right_on=["formula", "sg_short"], how="inner")
     x, y, w = cal.alpha_raw_1e6.values, cal.cte_1e6_per_K.values, 1 / cal.uncertainty_1e6_per_K.values ** 2
     scale = float(np.sum(w * x * y) / np.sum(w * x * x))
@@ -161,7 +162,7 @@ def main():
     df["alpha_sigma_1e6"] = sigma_cte
     df["cte_mismatch_SiC_1e6"] = df.alpha_cal_1e6 - a_sic
     df["cte_mismatch_sigma_1e6"] = np.hypot(sigma_cte, s_sic)
-    lit_map = {(r.formula, r.space_group): r.cte_1e6_per_K for r in lit.itertuples()}
+    lit_map = {(r.formula, r.lit_space_group): r.cte_1e6_per_K for r in lit.itertuples()}
     df["cte_literature_1e6"] = [lit_map.get((f, s)) for f, s in zip(df.formula, df.sg_short)]
     df = df.drop(columns="sg_short").sort_values("cte_mismatch_SiC_1e6", key=abs)
     df.to_csv(OUT / "cte_modulus.csv", index=False)

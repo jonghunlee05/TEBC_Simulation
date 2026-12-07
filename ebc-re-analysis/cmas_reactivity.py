@@ -304,7 +304,7 @@ def main() -> None:
         pds = {name: build_diagram(re_elem, temp, k * sigma)
                for name, (temp, k) in SCREENS.items()}
         patched = [e for e in phase_patch.patched_entries(re_elem)
-                   if e.entry_id.startswith("patch-")]
+                   if str(e.entry_id).startswith("patch-")]
         patched_formulas = {e.composition.reduced_formula for e in patched}
         print(f"  PD: {len(pds['0K'].all_entries)} entries "
               f"({len(patched)} patched: {', '.join(sorted(patched_formulas))})")
