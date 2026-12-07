@@ -146,6 +146,16 @@ def main():
             lines.append(f"| {r.formula} ({r.space_group}) | {r.cte_1e6_per_K:.1f} | "
                          f"{r.alpha_cal_1e6:.2f} | {r.loo_residual_1e6:+.2f} |")
 
+    md = OUT / "md_cte_vs_literature.csv"
+    if md.exists():
+        m = pd.read_csv(md)
+        lines += ["", f"MACE MD CTE (300-1573 K, no calibration) vs {len(m)} literature anchors: "
+                      f"RMSE {np.sqrt((m.md_error_1e6 ** 2).mean()):.2f} e-6/K.", "",
+                  "| formula | literature | MACE MD | error |", "|---|---|---|---|"]
+        for r in m.itertuples():
+            lines.append(f"| {r.formula} ({r.space_group}) | {r.cte_literature_1e6:.1f} | "
+                         f"{r.alpha_md_1e6:.2f} +/- {r.alpha_md_sem_1e6:.2f} | {r.md_error_1e6:+.2f} |")
+
     (OUT / "validation_report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

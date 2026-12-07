@@ -9,4 +9,5 @@ output/run_*.txt
 mlip/structures/
 mlip/manifest.json
 mlip/mace_results*.json
+mlip/md_cte*.json
 mlip/*.log

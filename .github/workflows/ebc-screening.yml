@@ -10,12 +10,21 @@ name: EBC CMAS screening
 # Start it with:  gh workflow run ebc-screening.yml
 # Reuse MACE results from an earlier run (skips the mace stage):
 #                  gh workflow run ebc-screening.yml -f reuse_mace_run_id=<run id>
+# Add the MD thermal-expansion stage:   -f run_md=true
 
 on:
   workflow_dispatch:
     inputs:
       reuse_mace_run_id:
         description: "Run id whose mace-shard-* artifacts to reuse (empty = recompute)"
+        required: false
+        default: ""
+      run_md:
+        description: "Run MACE molecular dynamics for CTE (several hours of runner time)"
+        type: boolean
+        default: false
+      reuse_md_run_id:
+        description: "Run id whose md-cte-shard-* artifacts to reuse (empty = none / recompute)"
         required: false
         default: ""
 
@@ -115,11 +124,53 @@ jobs:
           path: ebc-re-analysis/mlip/mace_results_shard${{ matrix.shard }}.json
           retention-days: 7
 
+  mace-md:
+    needs: fetch
+    if: inputs.run_md && inputs.reuse_md_run_id == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ebc-re-analysis/ci/requirements-mace.txt
+      - name: Install MACE (CPU torch)
+        run: |
+          pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r ci/requirements-mace.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: mace-inputs
+          path: ebc-re-analysis/mlip
+      - name: Cache MACE model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mace
+          key: mace-mp-0-medium
+      - name: NPT MD for CTE (shard ${{ matrix.shard }})
+        run: >
+          python mlip/mace_md_cte.py
+          --shard ${{ matrix.shard }} --nshards 16
+          --results mlip/md_cte_shard${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: md-cte-shard-${{ matrix.shard }}
+          path: ebc-re-analysis/mlip/md_cte_shard${{ matrix.shard }}.json
+          retention-days: 30
+
   screen:
-    needs: [fetch, mace]
+    needs: [fetch, mace, mace-md]
     if: >-
       always() && needs.fetch.result == 'success' &&
-      (needs.mace.result == 'success' || needs.mace.result == 'skipped')
+      (needs.mace.result == 'success' || needs.mace.result == 'skipped') &&
+      (needs.mace-md.result == 'success' || needs.mace-md.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -153,6 +204,22 @@ jobs:
           path: ebc-re-analysis/mlip
           merge-multiple: true
           run-id: ${{ inputs.reuse_mace_run_id }}
+          github-token: ${{ github.token }}
+      - name: MD CTE results from this run
+        if: inputs.run_md && inputs.reuse_md_run_id == ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: md-cte-shard-*
+          path: ebc-re-analysis/mlip
+          merge-multiple: true
+      - name: MD CTE results from run ${{ inputs.reuse_md_run_id }}
+        if: inputs.reuse_md_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: md-cte-shard-*
+          path: ebc-re-analysis/mlip
+          merge-multiple: true
+          run-id: ${{ inputs.reuse_md_run_id }}
           github-token: ${{ github.token }}
       - name: Check MACE coverage
         run: |
@@ -188,4 +255,5 @@ jobs:
           path: |
             ebc-re-analysis/output
             ebc-re-analysis/mlip/mace_results_shard*.json
+            ebc-re-analysis/mlip/md_cte_shard*.json
           retention-days: 30

@@ -96,6 +96,47 @@ def mp_elastic(material_ids):
     return {str(d.material_id): (d.bulk_modulus.vrh, d.shear_modulus.vrh) for d in docs}
 
 
+def load_md():
+    out = {}
+    for f in sorted(MLIP.glob("md_cte*.json")):
+        out.update(json.loads(f.read_text()))
+    return out
+
+
+def add_md_cte(df):
+    """Mean linear CTE (300 -> 1573 K) from MACE NPT volumes, if available.
+    Writes output/md_cte_vs_literature.csv for compounds with a literature value."""
+    md = load_md()
+    a, s = [], []
+    for name in df.name:
+        t = md.get(name, {}).get("temps", {})
+        if "300" in t and "1573" in t:
+            v1, v2 = t["300"]["volume_A3"], t["1573"]["volume_A3"]
+            e1, e2 = t["300"]["volume_sem_A3"], t["1573"]["volume_sem_A3"]
+            alpha = ((v2 / v1) ** (1 / 3) - 1) / (1573 - 300)
+            # d alpha / d ln V terms, combined in quadrature
+            sig = (v2 / v1) ** (1 / 3) / 3 * np.hypot(e1 / v1, e2 / v2) / (1573 - 300)
+            a.append(alpha * 1e6)
+            s.append(sig * 1e6)
+        else:
+            a.append(np.nan)
+            s.append(np.nan)
+    df["alpha_md_1e6"], df["alpha_md_sem_1e6"] = a, s
+    n = int(np.isfinite(df.alpha_md_1e6).sum())
+    if n:
+        cmp_ = df[df.cte_literature_1e6.notna() & df.alpha_md_1e6.notna()]
+        cmp_ = cmp_[["formula", "space_group", "cte_literature_1e6", "alpha_md_1e6",
+                     "alpha_md_sem_1e6", "alpha_cal_1e6"]].copy()
+        cmp_["md_error_1e6"] = cmp_.alpha_md_1e6 - cmp_.cte_literature_1e6
+        cmp_.to_csv(OUT / "md_cte_vs_literature.csv", index=False)
+        print(f"\nMACE MD CTE for {n} compounds; vs literature ({len(cmp_)}): "
+              f"RMSE {np.sqrt((cmp_.md_error_1e6 ** 2).mean()):.2f} e-6/K")
+        print(cmp_.round(2).to_string(index=False))
+    else:
+        print("\nNo MACE MD CTE results (run the workflow with run_md=true)")
+    return df
+
+
 def main():
     manifest = json.loads((MLIP / "manifest.json").read_text())["cte"]
     mace = load_mace()
@@ -164,6 +205,7 @@ def main():
     df["cte_mismatch_sigma_1e6"] = np.hypot(sigma_cte, s_sic)
     lit_map = {(r.formula, r.lit_space_group): r.cte_1e6_per_K for r in lit.itertuples()}
     df["cte_literature_1e6"] = [lit_map.get((f, s)) for f, s in zip(df.formula, df.sg_short)]
+    df = add_md_cte(df)
     df = df.drop(columns="sg_short").sort_values("cte_mismatch_SiC_1e6", key=abs)
     df.to_csv(OUT / "cte_modulus.csv", index=False)
     print(f"\nWrote {len(df)} compounds to cte_modulus.csv (SiC alpha = {a_sic} e-6/K)")

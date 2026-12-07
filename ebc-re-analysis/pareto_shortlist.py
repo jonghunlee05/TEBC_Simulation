@@ -71,11 +71,20 @@ def main():
     df = df[df.born_stable & df.apatite_dE_eV_per_atom.notna()].copy()
     lit_sigma = {(r.formula, r.space_group): r.uncertainty_1e6_per_K for r in lit.itertuples()}
     sg = df.space_group.str.split().str[0]
+    # Literature first, then MACE MD (its error vs literature as sigma), then
+    # the Debye-Grueneisen model (its leave-one-out error).
     has_lit = df.cte_literature_1e6.notna()
-    df["cte_used_1e6"] = df.cte_literature_1e6.where(has_lit, df.alpha_cal_1e6)
-    df["cte_used_sigma_1e6"] = [lit_sigma.get((f, g), np.nan) if h else a for f, g, h, a in
-                                zip(df.formula, sg, has_lit, df.alpha_sigma_1e6)]
-    df["cte_source"] = np.where(has_lit, "literature", "model")
+    has_md = df.get("alpha_md_1e6", pd.Series(np.nan, index=df.index)).notna() & ~has_lit
+    md_cmp = OUT / "md_cte_vs_literature.csv"
+    md_sigma = (float(np.sqrt((pd.read_csv(md_cmp).md_error_1e6 ** 2).mean()))
+                if md_cmp.exists() else np.nan)
+    df["cte_used_1e6"] = np.select([has_lit, has_md],
+                                   [df.cte_literature_1e6, df.get("alpha_md_1e6")],
+                                   df.alpha_cal_1e6)
+    df["cte_used_sigma_1e6"] = [lit_sigma.get((f, g), np.nan) if h else (md_sigma if m else a)
+                                for f, g, h, m, a in zip(df.formula, sg, has_lit, has_md,
+                                                         df.alpha_sigma_1e6)]
+    df["cte_source"] = np.select([has_lit, has_md], ["literature", "MACE MD"], "model")
     df["cte_used_mismatch_1e6"] = df.cte_used_1e6 - sic.cte_1e6_per_K
     df["abs_mismatch"] = df.cte_used_mismatch_1e6.abs()
     df["mismatch_sigma"] = np.hypot(df.cte_used_sigma_1e6, sic.uncertainty_1e6_per_K)
