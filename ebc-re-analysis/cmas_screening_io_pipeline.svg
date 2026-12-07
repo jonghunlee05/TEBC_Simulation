@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 496" width="680" height="496" font-family="Helvetica, Arial, sans-serif">
+  <title>CMAS reaction energy screening: inputs, computation, outputs</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#000"/>
+    </marker>
+  </defs>
+  <rect width="680" height="496" fill="#fff"/>
+
+  <g font-size="12" fill="#555">
+    <text x="40" y="32">Inputs</text>
+    <text x="40" y="128">Computation</text>
+    <text x="40" y="348">Outputs</text>
+  </g>
+
+  <g fill="none" stroke="#000" stroke-width="1">
+    <rect x="40" y="42" width="180" height="48"/>
+    <rect x="250" y="42" width="180" height="48"/>
+    <rect x="460" y="42" width="180" height="48"/>
+    <rect x="180" y="136" width="320" height="48"/>
+    <rect x="180" y="200" width="320" height="48"/>
+    <rect x="180" y="264" width="320" height="48"/>
+    <rect x="40" y="356" width="180" height="48"/>
+    <rect x="250" y="356" width="180" height="48"/>
+    <rect x="460" y="356" width="180" height="48"/>
+    <rect x="140" y="436" width="400" height="40" stroke-width="1.5"/>
+
+    <polyline points="130,90 130,106 550,106 550,90"/>
+    <line x1="340" y1="90" x2="340" y2="136" marker-end="url(#arrow)"/>
+    <line x1="340" y1="184" x2="340" y2="200" marker-end="url(#arrow)"/>
+    <line x1="340" y1="248" x2="340" y2="264" marker-end="url(#arrow)"/>
+    <polyline points="340,312 340,328"/>
+    <polyline points="130,328 550,328"/>
+    <line x1="130" y1="328" x2="130" y2="356" marker-end="url(#arrow)"/>
+    <line x1="340" y1="328" x2="340" y2="356" marker-end="url(#arrow)"/>
+    <line x1="550" y1="328" x2="550" y2="356" marker-end="url(#arrow)"/>
+    <polyline points="130,404 130,420 550,420 550,404"/>
+    <line x1="340" y1="404" x2="340" y2="436" marker-end="url(#arrow)"/>
+  </g>
+
+  <g font-size="13" fill="#000" text-anchor="middle">
+    <text x="130" y="62">RE silicate candidates</text>
+    <text x="340" y="62">CMAS proxies</text>
+    <text x="550" y="62">Reaction products</text>
+    <text x="340" y="156">Build phase diagram</text>
+    <text x="340" y="220">Compute reaction energy</text>
+    <text x="340" y="284">Record products and energy</text>
+    <text x="130" y="376">Ranked CSV</text>
+    <text x="340" y="376">Product map</text>
+    <text x="550" y="376">Top candidates</text>
+    <text x="340" y="461" font-weight="bold">Interpretation: compare to the Yb₂Si₂O₇ baseline</text>
+  </g>
+
+  <g font-size="11" fill="#555" text-anchor="middle">
+    <text x="130" y="80">95 entries, mp-api</text>
+    <text x="340" y="80">CaO, CaAl₂Si₂O₈, MgO, melt</text>
+    <text x="550" y="80">phase diagram entries</text>
+    <text x="340" y="174">pymatgen PhaseDiagram, full chemsys</text>
+    <text x="340" y="238">InterfacialReactivity, minimum ΔE</text>
+    <text x="340" y="302">one record per candidate and proxy</text>
+    <text x="130" y="394">sorted by ΔE, least reactive first</text>
+    <text x="340" y="394">apatite, garnet, others</text>
+    <text x="550" y="394">best CMAS resistance</text>
+  </g>
+</svg>

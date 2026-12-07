@@ -304,6 +304,12 @@ def write_top_candidates(pair_results: dict, path: Path) -> pd.DataFrame:
           .sort_values(["apatite_dE_eV_per_atom", "worst_case_energy_eV_per_atom"],
                        ascending=False, na_position="last")
           .reset_index(drop=True))
+    # A -sigma shift can raise the energy when the reactant and the product are
+    # both patched (e.g. Yb2SiO5 and Yb apatite), so store bounds as min/max.
+    for a, b in (("apatite_lo_eV_per_atom", "apatite_hi_eV_per_atom"),
+                 ("worst_lo_eV_per_atom", "worst_hi_eV_per_atom")):
+        lo, hi = tc[[a, b]].min(axis=1), tc[[a, b]].max(axis=1)
+        tc[a], tc[b] = lo, hi
     tc.insert(0, "rank", tc.index + 1)
     base = tc.loc[tc["is_baseline"]]
     if not base.empty:

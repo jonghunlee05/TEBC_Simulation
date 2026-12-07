@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 772" width="680" height="772" font-family="Helvetica, Arial, sans-serif">
+  <title>EBC screening pipeline, v3</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#000"/>
+    </marker>
+  </defs>
+  <rect width="680" height="772" fill="#fff"/>
+
+  <g fill="none" stroke="#000" stroke-width="1">
+    <!-- boxes -->
+    <rect x="140" y="20" width="400" height="48"/>
+    <rect x="40" y="100" width="180" height="48"/>
+    <rect x="250" y="100" width="180" height="48"/>
+    <rect x="460" y="100" width="180" height="48"/>
+    <rect x="190" y="180" width="300" height="48"/>
+    <rect x="190" y="248" width="300" height="48"/>
+    <rect x="40" y="328" width="140" height="48"/>
+    <rect x="193" y="328" width="140" height="48"/>
+    <rect x="346" y="328" width="140" height="48"/>
+    <rect x="499" y="328" width="140" height="48"/>
+    <rect x="190" y="408" width="300" height="48"/>
+    <rect x="190" y="476" width="300" height="48"/>
+    <rect x="190" y="544" width="300" height="48"/>
+    <rect x="40" y="624" width="180" height="48"/>
+    <rect x="250" y="624" width="180" height="48"/>
+    <rect x="460" y="624" width="180" height="48"/>
+    <rect x="190" y="704" width="300" height="48" stroke-width="1.5"/>
+
+    <!-- question -> inputs -->
+    <polyline points="340,68 340,84"/>
+    <polyline points="130,84 550,84"/>
+    <line x1="130" y1="84" x2="130" y2="100" marker-end="url(#arrow)"/>
+    <line x1="340" y1="84" x2="340" y2="100" marker-end="url(#arrow)"/>
+    <line x1="550" y1="84" x2="550" y2="100" marker-end="url(#arrow)"/>
+
+    <!-- inputs -> phase diagram -->
+    <polyline points="130,148 130,164 550,164 550,148"/>
+    <line x1="340" y1="148" x2="340" y2="180" marker-end="url(#arrow)"/>
+
+    <!-- phase diagram -> reaction energy -->
+    <line x1="340" y1="228" x2="340" y2="248" marker-end="url(#arrow)"/>
+
+    <!-- reaction energy -> four evaluations -->
+    <polyline points="340,296 340,312"/>
+    <polyline points="110,312 569,312"/>
+    <line x1="110" y1="312" x2="110" y2="328" marker-end="url(#arrow)"/>
+    <line x1="263" y1="312" x2="263" y2="328" marker-end="url(#arrow)"/>
+    <line x1="416" y1="312" x2="416" y2="328" marker-end="url(#arrow)"/>
+    <line x1="569" y1="312" x2="569" y2="328" marker-end="url(#arrow)"/>
+
+    <!-- evaluations -> validation -->
+    <polyline points="110,376 110,392 569,392 569,376"/>
+    <line x1="263" y1="376" x2="263" y2="392"/>
+    <line x1="416" y1="376" x2="416" y2="392"/>
+    <line x1="340" y1="392" x2="340" y2="408" marker-end="url(#arrow)"/>
+
+    <!-- validation -> pareto -> DFT -->
+    <line x1="340" y1="456" x2="340" y2="476" marker-end="url(#arrow)"/>
+    <line x1="340" y1="524" x2="340" y2="544" marker-end="url(#arrow)"/>
+
+    <!-- DFT feedback to phase diagram -->
+    <polyline points="490,568 662,568 662,204 490,204" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+    <!-- DFT -> outputs -->
+    <polyline points="340,592 340,608"/>
+    <polyline points="130,608 550,608"/>
+    <line x1="130" y1="608" x2="130" y2="624" marker-end="url(#arrow)"/>
+    <line x1="340" y1="608" x2="340" y2="624" marker-end="url(#arrow)"/>
+    <line x1="550" y1="608" x2="550" y2="624" marker-end="url(#arrow)"/>
+
+    <!-- outputs -> shortlist -->
+    <polyline points="130,672 130,688 550,688 550,672"/>
+    <line x1="340" y1="688" x2="340" y2="704" marker-end="url(#arrow)"/>
+  </g>
+
+  <g font-size="13" fill="#000" text-anchor="middle">
+    <text x="340" y="40">Which RE silicates beat Yb₂Si₂O₇ on CMAS</text>
+    <text x="340" y="58">while keeping the CTE match to SiC?</text>
+
+    <text x="130" y="120">Candidate set</text>
+    <text x="340" y="120">Phase reference</text>
+    <text x="550" y="120">CMAS proxies</text>
+    <text x="340" y="200">Build phase diagram</text>
+    <text x="340" y="268">Reaction energy and products</text>
+    <text x="110" y="348">Gibbs at 1300 °C</text>
+    <text x="263" y="348">CMAS sweep</text>
+    <text x="416" y="348">Protectiveness</text>
+    <text x="569" y="348">CTE + modulus</text>
+    <text x="340" y="428">Validate against literature</text>
+    <text x="340" y="496">Pareto scoring</text>
+    <text x="340" y="564">Targeted DFT on top 5</text>
+    <text x="130" y="644">Pareto plot</text>
+    <text x="340" y="644">Ranking with uncertainty</text>
+    <text x="550" y="644">Mechanism map</text>
+    <text x="340" y="724" font-weight="bold">Defensible shortlist</text>
+  </g>
+
+  <g font-size="11" fill="#555" text-anchor="middle">
+    <text x="130" y="138">95 RE silicates from MP</text>
+    <text x="340" y="138">MP entries in chemsys</text>
+    <text x="550" y="138">CaO, MgO, anorthite, melt</text>
+    <text x="340" y="218">per rare earth, curated entries</text>
+    <text x="340" y="286">InterfacialReactivity hull walk</text>
+    <text x="110" y="366">T-corrected hull</text>
+    <text x="263" y="366">composition grid</text>
+    <text x="416" y="366">ΔV + recursive ΔE</text>
+    <text x="569" y="366">MACE elastic tensors</text>
+    <text x="340" y="446">Yb/Lu/Y/Gd ranking reproduced?</text>
+    <text x="340" y="514">reactivity, CTE, sealing</text>
+    <text x="340" y="582">verify predicted products</text>
+    <text x="130" y="662">ΔG vs CTE mismatch</text>
+    <text x="340" y="662">bounded by CMAS sweep</text>
+    <text x="550" y="662">top 3 degradation paths</text>
+    <text x="340" y="742">ranked vs Yb₂Si₂O₇ baseline</text>
+    <text x="656" y="386" text-anchor="middle" transform="rotate(-90 656 386)">corrected entries</text>
+  </g>
+</svg>

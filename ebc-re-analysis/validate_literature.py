@@ -63,8 +63,8 @@ def main():
 
     # --- 1. CMAS trend ----------------------------------------------------
     screens = {"apatite_dE_eV_per_atom": "apatite driving force, 0 K (primary)",
-               "apatite_lo_eV_per_atom": "apatite driving force, patched -sigma",
-               "apatite_hi_eV_per_atom": "apatite driving force, patched +sigma",
+               "apatite_lo_eV_per_atom": "apatite driving force, lower bound",
+               "apatite_hi_eV_per_atom": "apatite driving force, upper bound",
                "worst_case_energy_eV_per_atom": "interfacial worst case, 0 K",
                "worst_case_1573K_diagnostic_eV_per_atom": "interfacial worst case, 1573 K (diagnostic)"}
     frames = [(tc, screens)]
