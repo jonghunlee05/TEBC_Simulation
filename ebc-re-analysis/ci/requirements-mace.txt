@@ -1,0 +1,4 @@
+# MACE relaxations / elastic tensors. Pinned to the local `tebc` env.
+# torch is installed separately from the CPU wheel index (see workflow).
+mace-torch==0.3.15
+ase==3.28.0

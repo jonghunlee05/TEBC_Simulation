@@ -1,0 +1,165 @@
+name: EBC CMAS screening
+
+# Full RE-silicate EBC screen on GitHub-hosted runners:
+#   fetch  -> MP data + structures for MACE
+#   mace   -> MACE-MP-0 relaxations + elastic tensors, sharded
+#   screen -> CMAS reactivity (0 K / 1573 K), CTE, literature validation, Pareto
+# Results are uploaded as the `ebc-screening-results` artifact.
+#
+# Needs the repository secret MP_API_KEY (Materials Project API key).
+# Start it with:  gh workflow run ebc-screening.yml
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ebc-screening
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: ebc-re-analysis
+
+env:
+  PYTHON_VERSION: "3.11"
+  NSHARDS: 8
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ebc-re-analysis/ci/requirements-screen.txt
+      - run: pip install -r ci/requirements-screen.txt
+      - name: Restore MP cache
+        uses: actions/cache@v4
+        with:
+          path: ebc-re-analysis/.pd_cache
+          key: mp-data-v1-${{ hashFiles('ebc-re-analysis/fetch_mp_data.py', 'ebc-re-analysis/cmas_reactivity.py') }}
+      - name: Fetch Materials Project data
+        env:
+          MP_API_KEY: ${{ secrets.MP_API_KEY }}
+        run: python fetch_mp_data.py
+      - name: Export structures for MACE
+        env:
+          MP_API_KEY: ${{ secrets.MP_API_KEY }}
+        run: python mlip/export_structures.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mp-cache
+          path: ebc-re-analysis/.pd_cache
+          include-hidden-files: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mace-inputs
+          path: |
+            ebc-re-analysis/mlip/structures
+            ebc-re-analysis/mlip/manifest.json
+          retention-days: 7
+
+  mace:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ebc-re-analysis/ci/requirements-mace.txt
+      - name: Install MACE (CPU torch)
+        run: |
+          pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r ci/requirements-mace.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: mace-inputs
+          path: ebc-re-analysis/mlip
+      - name: Cache MACE model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mace
+          key: mace-mp-0-medium
+      - name: Relax + elastic (shard ${{ matrix.shard }})
+        run: >
+          python mlip/mace_calc.py
+          --shard ${{ matrix.shard }} --nshards ${{ env.NSHARDS }}
+          --results mlip/mace_results_shard${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mace-shard-${{ matrix.shard }}
+          path: ebc-re-analysis/mlip/mace_results_shard${{ matrix.shard }}.json
+          retention-days: 7
+
+  screen:
+    needs: [fetch, mace]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ebc-re-analysis/ci/requirements-screen.txt
+      - run: pip install -r ci/requirements-screen.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: mp-cache
+          path: ebc-re-analysis/.pd_cache
+      - uses: actions/download-artifact@v4
+        with:
+          name: mace-inputs
+          path: ebc-re-analysis/mlip
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mace-shard-*
+          path: ebc-re-analysis/mlip
+          merge-multiple: true
+      - name: Check MACE coverage
+        run: |
+          python - <<'EOF'
+          import json, glob
+          m = json.load(open("mlip/manifest.json"))
+          want = set(m["phases"]) | set(m["oxides"]) | set(m["cte"])
+          got = {}
+          for f in glob.glob("mlip/mace_results*.json"):
+              got.update(json.load(open(f)))
+          missing = sorted(want - set(got))
+          no_c = sorted(n for n in m["cte"] if "C_GPa" not in got.get(n, {}))
+          print(f"MACE results: {len(got)}/{len(want)}; missing {missing}; no elastic {no_c}")
+          EOF
+      - name: CMAS reactivity (0 K + 1573 K, patched)
+        env:
+          MP_API_KEY: ${{ secrets.MP_API_KEY }}
+        run: python cmas_reactivity.py
+      - name: CTE + modulus
+        env:
+          MP_API_KEY: ${{ secrets.MP_API_KEY }}
+        run: python cte_modulus.py
+      - name: Literature validation
+        run: |
+          python validate_literature.py
+          cat output/validation_report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Pareto shortlist
+        run: python pareto_shortlist.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ebc-screening-results
+          path: |
+            ebc-re-analysis/output
+            ebc-re-analysis/mlip/mace_results_shard*.json
+          retention-days: 30

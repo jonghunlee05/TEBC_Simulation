@@ -1,0 +1,7 @@
+# Screening, CTE and plotting (MP access + pymatgen). Pinned to the local `ebc` env.
+pymatgen==2026.5.4
+mp-api==0.46.1
+pandas==2.3.3
+numpy==2.4.3
+scipy==1.17.1
+matplotlib==3.10.9

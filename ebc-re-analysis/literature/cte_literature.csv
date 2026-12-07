@@ -1,0 +1,8 @@
+formula,polymorph,space_group,cte_1e6_per_K,uncertainty_1e6_per_K,temperature_range,reference,note
+Yb2Si2O7,beta,C2/m,4.1,0.4,RT-1200C,"Richards et al., Acta Mater. 103 (2016) 448",verify against primary source
+Lu2Si2O7,beta,C2/m,4.0,0.4,RT-1400C,"Fernandez-Carrion et al., J. Am. Ceram. Soc. (2013); Ueno et al. (2006)",reported 3.7-4.2
+Y2Si2O7,beta,C2/m,3.9,0.4,300-1473K,"Sun, Zhou et al., J. Mater. Res. 23 (2008)",verify against primary source
+Sc2Si2O7,beta,C2/m,5.4,0.5,RT-1000C,"Fernandez-Carrion et al., J. Am. Ceram. Soc. 94 (2011)",verify against primary source
+Y2SiO5,X2,C2/c,8.4,0.6,300-1473K,"Sun, Zhou et al., J. Mater. Res. 23 (2008)",verify against primary source
+Yb2SiO5,X2,C2/c,7.2,0.7,RT-1200C,"Richards et al., Acta Mater. 103 (2016) 448",reported 6.8-7.5
+Lu2SiO5,X2,C2/c,6.7,0.7,RT-1400C,"literature range 6-7.5 (multiple sources)",low confidence anchor

@@ -1,0 +1,3 @@
+material,cte_1e6_per_K,uncertainty_1e6_per_K,temperature_range,reference
+SiC (CVD / SiC-SiC CMC),4.7,0.3,RT-1300C,"Typical CVD-SiC / SiC-SiC CMC mean CTE, 4.5-5.0 reported"
+Si bond coat,4.1,0.3,RT-1300C,"Typical value for Si, 3.5-4.5 reported"
