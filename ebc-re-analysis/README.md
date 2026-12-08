@@ -23,8 +23,8 @@ Status of the stages in the diagram:
 | Validate against literature | done: CMAS trend reproduced |
 | Pareto scoring, Pareto plot, ranking with uncertainty | done |
 | CMAS composition sweep | done |
-| Protectiveness, mechanism map | not started (would need melt and kinetics models) |
-| Targeted DFT on top 5 | not started (needs HPC) |
+| Targeted DFT check | running: Quantum ESPRESSO on GitHub Actions (see [`dft/`](dft/)) |
+| Protectiveness, mechanism map | out of scope: they need melt and kinetics models that this framework does not have |
 
 ## Method
 
@@ -82,7 +82,7 @@ These gaps decided the earlier version of the ranking, so they are worth stating
 * Elastic tensors from MACE by finite strain (±0.5 %, ions relaxed). Against
   MP DFT tensors (6 compounds): bulk modulus error 4.3 %, shear 6.2 %.
 * A Debye–Grüneisen CTE estimate from the moduli was tried. It does not
-  reproduce the literature (leave-one-out error 2.9 ×10⁻⁶ K⁻¹; it cannot
+  reproduce the literature (leave-one-out error 2.4 ×10⁻⁶ K⁻¹; it cannot
   separate disilicates, about 4, from monosilicates, 7–8), so it is used only
   as a last resort.
 * **CTE from MACE molecular dynamics** ([`mlip/mace_md_cte.py`](mlip/mace_md_cte.py)).
@@ -92,20 +92,25 @@ These gaps decided the earlier version of the ranking, so they are worth stating
 
   | Compound | Literature | MACE MD | Error |
   |---|---|---|---|
-  | β-Y₂Si₂O₇ | 3.9 | 4.46 ± 0.15 | +0.56 |
-  | β-Lu₂Si₂O₇ | 4.0 | 4.72 ± 0.11 | +0.72 |
-  | β-Sc₂Si₂O₇ | 5.4 | 5.75 ± 0.10 | +0.35 |
-  | X2-Lu₂SiO₅ | 6.7 | 7.30 ± 0.19 | +0.60 |
-  | X2-Y₂SiO₅ | 8.4 | 7.65 ± 0.10 | −0.75 |
+  | β-Er₂Si₂O₇ | 4.1 ± 0.8 | 4.43 ± 0.08 | +0.33 |
+  | β-Y₂Si₂O₇ | 4.65 ± 0.8 | 4.46 ± 0.15 | −0.19 |
+  | β-Lu₂Si₂O₇ | 4.8 ± 0.8 | 4.72 ± 0.11 | −0.08 |
+  | β-Sc₂Si₂O₇ | 5.4 ± 0.7 | 5.75 ± 0.10 | +0.35 |
+  | X2-Y₂SiO₅ | 8.36 ± 0.5 | 7.65 ± 0.10 | −0.71 |
 
-  (×10⁻⁶ K⁻¹; ± is the statistical error of the MD volumes.) RMSE
-  0.61 ×10⁻⁶ K⁻¹, against 2.9 for the Debye–Grüneisen model. MD keeps
-  the β-disilicates (C2/m, 4.4–5.8) apart from the monosilicates and the
-  other disilicate polymorphs (6.9–10.2), and gets the order within the
-  β-disilicates right (Sc > Lu > Y). It runs slightly high for the
-  disilicates. Full table: [`output/md_cte_vs_literature.csv`](output/md_cte_vs_literature.csv).
-* For the ranking, the CTE source is the literature value where one exists
-  ([`literature/cte_literature.csv`](literature/cte_literature.csv)), otherwise
+  (×10⁻⁶ K⁻¹; MD ± is the statistical error of the MD volumes.) RMSE
+  0.39 ×10⁻⁶ K⁻¹, inside the scatter of the measurements themselves, against
+  2.4 for the Debye–Grüneisen model. MD keeps the β-disilicates (C2/m,
+  4.4–5.8) apart from the monosilicates and the other disilicate polymorphs
+  (6.9–10.2). Full table: [`output/md_cte_vs_literature.csv`](output/md_cte_vs_literature.csv).
+* **Literature values** ([`literature/cte_literature.csv`](literature/cte_literature.csv))
+  were checked against sources. The β-disilicates use the dilatometry
+  measurements of Toher et al. (arXiv:2303.02540, Table 2) together with the
+  literature value cited there. Measurements of the same compound differ by
+  up to 1.3 ×10⁻⁶ K⁻¹ (Yb₂Si₂O₇: 4.0 and 4.9), so each anchor carries an
+  uncertainty of 0.45–0.8. No polycrystalline Lu₂SiO₅ value was found, so
+  Lu₂SiO₅ uses MD.
+* For the ranking, the CTE source is the literature value where one exists, otherwise
   MACE MD (σ = its RMSE above), and the model only as a last resort.
 
 ### 5. Validation
@@ -185,22 +190,25 @@ objectives by more than the combined uncertainty.
 | Compound | Apatite driving force (eV/atom) | CTE (×10⁻⁶ K⁻¹, source) | Mismatch to SiC | Front |
 |---|---|---|---|---|
 | Sc₂SiO₅ | +0.077 | 7.8 (MD) | +3.1 | nominal + robust |
-| Sc₂Si₂O₇ | +0.069 | 5.4 (lit.) | +0.7 | nominal + robust |
-| **Yb₂Si₂O₇ (baseline)** | +0.039 | 4.1 (lit.) | −0.6 | nominal + robust |
-| Tm₂Si₂O₇ | +0.032 | 4.6 (MD) | −0.1 | nominal + robust |
-| Lu₂Si₂O₇ | +0.043 | 4.0 (lit.) | −0.7 | robust |
-| Y₂Si₂O₇ | +0.034 | 3.9 (lit.) | −0.8 | robust |
-| Er₂Si₂O₇ | +0.028 | 4.4 (MD) | −0.3 | robust |
+| Sc₂Si₂O₇ | +0.069 | 5.4 ± 0.7 (lit.) | +0.7 | nominal + robust |
+| Lu₂Si₂O₇ | +0.043 | 4.8 ± 0.8 (lit.) | +0.1 | nominal + robust |
+| Y₂Si₂O₇ | +0.034 | 4.65 ± 0.8 (lit.) | −0.05 | nominal + robust |
+| **Yb₂Si₂O₇ (baseline)** | +0.039 | 4.45 ± 0.45 (lit.) | −0.25 | robust |
+| Tm₂Si₂O₇ | +0.032 | 4.6 (MD) | −0.1 | robust |
+| Er₂Si₂O₇ | +0.028 | 4.1 ± 0.8 (lit.) | −0.6 | robust |
 | La₂(SiO₃)₃ | +0.007 | 4.4 (MD) | −0.3 | robust |
 
 What this says:
 * The β-disilicates of the small rare earths (Sc, Lu, Yb, Tm, Y, Er) are
-  the only compounds that are good on both counts. Within the uncertainty,
-  they are hard to separate from the baseline, except for Sc₂Si₂O₇.
+  the only compounds that are good on both counts. All of them match SiC's
+  thermal expansion within the measurement scatter.
 * **Sc₂Si₂O₇** is the one candidate that clearly beats Yb₂Si₂O₇ on apatite
-  resistance, at a CTE mismatch of similar size (+0.7 against −0.6). This is
-  a model prediction and still needs checking against Sc-specific CMAS
-  experiments.
+  resistance (+0.069 against +0.039 eV/atom, beyond the bounds). Its CTE
+  mismatch is the largest of the β-disilicates (+0.7), but still within
+  its uncertainty of the others. This is a model prediction; the DFT check
+  and Sc-specific CMAS experiments are what would confirm it.
+* Lu₂Si₂O₇ edges out the baseline on both counts, but by less than the
+  uncertainty on either.
 * Sc₂SiO₅ is the most apatite-resistant compound, but its CTE (7.8) is far
   from SiC's. The same holds for every monosilicate (MD 7.0–10.0).
 * La₂(SiO₃)₃ reaches the robust set only through its CTE. It is metastable
@@ -262,8 +270,12 @@ python validate_literature.py && python pareto_shortlist.py
   CMAS melt, kinetics and dissolution rates are not modelled.
 * Patched phases are prototype structures relaxed with MACE. The apatite
   error estimate rests on only two native MP apatites (La, Ce).
-* Literature CTE values in `literature/` are commonly cited means. Check them
-  against the primary papers before reuse.
+* Literature CTE values were checked against the sources listed in
+  `literature/cte_literature.csv`. The Yb₂SiO₅ value and the experimental
+  cells in the MLIP benchmark come from secondary compilations.
+* Protectiveness (does the reaction layer seal?) and a mechanism map are not
+  attempted: both need melt viscosity, dissolution and diffusion kinetics,
+  which a 0 K thermodynamic screen cannot provide.
 * MD CTE is classical (no zero-point motion) and comes from 4 ps of
   production per temperature. It is a mean over 300–1573 K and says nothing
   about anisotropy, which matters for coating cracking.

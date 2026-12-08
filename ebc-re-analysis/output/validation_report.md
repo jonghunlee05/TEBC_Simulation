@@ -15,8 +15,8 @@ Target: reactivity rises with RE3+ radius (Gd > Y >= Er > Yb >= Lu). Pass if Spe
 | apatite driving force, upper bound | RE2SiO5 | 13 | -0.92 | 0.000 | True | yes |
 | interfacial worst case, 0 K | RE2Si2O7 | 15 | +0.33 | 0.232 | False | no |
 | interfacial worst case, 0 K | RE2SiO5 | 13 | +0.75 | 0.003 | False | no |
-| interfacial worst case, 1573 K (diagnostic) | RE2Si2O7 | 15 | +0.91 | 0.000 | False | no |
-| interfacial worst case, 1573 K (diagnostic) | RE2SiO5 | 13 | +0.85 | 0.000 | False | no |
+| interfacial worst case, 1573 K (diagnostic) | RE2Si2O7 | 15 | +0.95 | 0.000 | False | no |
+| interfacial worst case, 1573 K (diagnostic) | RE2SiO5 | 13 | +0.97 | 0.000 | False | no |
 
 Order (most -> least reactive, worst-case eV/atom):
 
@@ -30,8 +30,8 @@ Order (most -> least reactive, worst-case eV/atom):
 - apatite driving force, upper bound, RE2SiO5: La(-0.026) > Nd(-0.010) > Sm(-0.008) > Gd(-0.006) > Tb(-0.001) > Eu(+0.002) > Ho(+0.002) > Tm(+0.011) > Dy(+0.016) > Y(+0.020) > Er(+0.024) > Yb(+0.024) > Lu(+0.039)
 - interfacial worst case, 0 K, RE2Si2O7: Eu(-0.110) > Ce(-0.107) > Ho(-0.102) > Dy(-0.102) > Tb(-0.100) > Lu(-0.099) > Yb(-0.097) > Tm(-0.096) > Er(-0.095) > Gd(-0.093) > Y(-0.085) > Sm(-0.080) > Nd(-0.075) > Pr(-0.070) > La(-0.069)
 - interfacial worst case, 0 K, RE2SiO5: Tm(-0.076) > Ho(-0.072) > Yb(-0.072) > Lu(-0.069) > Eu(-0.066) > Tb(-0.062) > Gd(-0.060) > Er(-0.059) > Y(-0.053) > Dy(-0.052) > Sm(-0.042) > Nd(-0.028) > La(-0.024)
-- interfacial worst case, 1573 K (diagnostic), RE2Si2O7: Tm(-0.063) > Lu(-0.059) > Yb(-0.059) > Er(-0.059) > Ho(-0.059) > Gd(-0.059) > Tb(-0.059) > Dy(-0.059) > Sm(-0.059) > Eu(-0.059) > Y(-0.059) > Nd(-0.059) > Ce(-0.056) > Pr(-0.052) > La(-0.050)
-- interfacial worst case, 1573 K (diagnostic), RE2SiO5: Tm(-0.054) > Lu(-0.047) > Er(-0.047) > Yb(-0.047) > Ho(-0.047) > Gd(-0.047) > Dy(-0.047) > Sm(-0.047) > Tb(-0.047) > Eu(-0.047) > Y(-0.047) > Nd(-0.046) > La(-0.032)
+- interfacial worst case, 1573 K (diagnostic), RE2Si2O7: Tm(-0.063) > Lu(-0.059) > Yb(-0.059) > Ho(-0.059) > Er(-0.059) > Dy(-0.059) > Tb(-0.059) > Y(-0.059) > Gd(-0.059) > Sm(-0.059) > Eu(-0.059) > Nd(-0.059) > Ce(-0.056) > Pr(-0.052) > La(-0.050)
+- interfacial worst case, 1573 K (diagnostic), RE2SiO5: Tm(-0.054) > Lu(-0.047) > Er(-0.047) > Yb(-0.047) > Ho(-0.047) > Y(-0.047) > Dy(-0.047) > Tb(-0.047) > Gd(-0.047) > Eu(-0.047) > Sm(-0.047) > Nd(-0.046) > La(-0.032)
 
 ## 2. Apatite driving force by rare earth (0 K)
 x RE silicate + 2 CaSiO3 -> Ca2RE8(SiO4)6O2 (+/- SiO2), eV per atom of reactants; negative = apatite formation favourable. The measure was chosen because apatite formation is the reported degradation mechanism, not to fit the trend.
@@ -81,24 +81,24 @@ Yb (MACE not used; meV/atom):
 
 MACE vs MP DFT (6 compounds): K MAE 4.3 %, G MAE 6.2 %.
 
-CTE model vs 7 literature anchors: LOO RMSE 2.87 e-6/K, Spearman +0.50. Mean calibrated CTE, disilicates 4.38 vs monosilicates 5.00 e-6/K (literature: about 4 vs 7-8).
+CTE model vs 7 literature anchors: LOO RMSE 2.37 e-6/K, Spearman +0.21. Mean calibrated CTE, disilicates 4.36 vs monosilicates 5.63 e-6/K (literature: about 4 vs 7-8).
 
 | formula | literature | model (calibrated) | LOO residual |
 |---|---|---|---|
-| Yb2Si2O7 (C2/m) | 4.1 | 6.80 | +4.72 |
-| Lu2Si2O7 (C2/m) | 4.0 | 3.50 | -0.56 |
-| Y2Si2O7 (C2/m) | 3.9 | 3.66 | -0.28 |
-| Sc2Si2O7 (C2/m) | 5.4 | 3.55 | -2.00 |
-| Y2SiO5 (C2/c) | 8.4 | 3.84 | -4.86 |
-| Yb2SiO5 (C2/c (from Lu2SiO5)) | 7.2 | 7.07 | -0.15 |
-| Lu2SiO5 (C2/c) | 6.7 | 4.09 | -2.75 |
+| Sc2Si2O7 (C2/m) | 5.4 | 3.66 | -1.79 |
+| Y2Si2O7 (C2/m) | 4.7 | 3.77 | -0.90 |
+| Er2Si2O7 (C2/m) | 4.1 | 3.72 | -0.39 |
+| Yb2Si2O7 (C2/m) | 4.5 | 7.02 | +3.41 |
+| Lu2Si2O7 (C2/m) | 4.8 | 3.61 | -1.21 |
+| Y2SiO5 (C2/c) | 8.4 | 3.96 | -4.70 |
+| Yb2SiO5 (C2/c (from Lu2SiO5)) | 7.2 | 7.30 | +0.24 |
 
-MACE MD CTE (300-1573 K, no calibration) vs 5 literature anchors: RMSE 0.61 e-6/K.
+MACE MD CTE (300-1573 K, no calibration) vs 5 literature anchors: RMSE 0.39 e-6/K.
 
 | formula | literature | MACE MD | error |
 |---|---|---|---|
-| Y2SiO5 (C2/c) | 8.4 | 7.65 +/- 0.10 | -0.75 |
+| Er2Si2O7 (C2/m) | 4.1 | 4.43 +/- 0.08 | +0.33 |
+| Y2SiO5 (C2/c) | 8.4 | 7.65 +/- 0.10 | -0.71 |
 | Sc2Si2O7 (C2/m) | 5.4 | 5.75 +/- 0.10 | +0.35 |
-| Lu2Si2O7 (C2/m) | 4.0 | 4.72 +/- 0.11 | +0.72 |
-| Lu2SiO5 (C2/c) | 6.7 | 7.30 +/- 0.19 | +0.60 |
-| Y2Si2O7 (C2/m) | 3.9 | 4.46 +/- 0.15 | +0.56 |
+| Lu2Si2O7 (C2/m) | 4.8 | 4.72 +/- 0.11 | -0.08 |
+| Y2Si2O7 (C2/m) | 4.7 | 4.46 +/- 0.15 | -0.19 |

@@ -1,8 +1,8 @@
 formula,space_group,cte_1e6_per_K,alpha_raw_1e6,alpha_cal_1e6,loo_residual_1e6,reference
-Yb2Si2O7,C2/m,4.1,23.366049172996657,6.804018320519935,4.7218605707887935,"Richards et al., Acta Mater. 103 (2016) 448"
-Lu2Si2O7,C2/m,4.0,12.03277217801595,3.503853036502158,-0.5595604906847096,"Fernandez-Carrion et al., J. Am. Ceram. Soc. (2013); Ueno et al. (2006)"
-Y2Si2O7,C2/m,3.9,12.56059149028785,3.6575500626460804,-0.27660756641088824,"Sun, Zhou et al., J. Mater. Res. 23 (2008)"
-Sc2Si2O7,C2/m,5.4,12.176237078834845,3.5456289399206713,-2.003143211782819,"Fernandez-Carrion et al., J. Am. Ceram. Soc. 94 (2011)"
-Y2SiO5,C2/c,8.4,13.180779246659693,3.8381440871332333,-4.8552955707505685,"Sun, Zhou et al., J. Mater. Res. 23 (2008)"
-Yb2SiO5,C2/c (from Lu2SiO5),7.2,24.283054187048926,7.071043304907575,-0.1518400898331933,"Richards et al., Acta Mater. 103 (2016) 448"
-Lu2SiO5,C2/c,6.7,14.047026968146984,4.090388928504176,-2.7482053814180385,literature range 6-7.5 (multiple sources)
+Sc2Si2O7,C2/m,5.4,12.176237078834847,3.6580227924609883,-1.7914462108776879,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.4+/-0.7; literature value cited there 5.4 (https://arxiv.org/abs/2303.02540)"
+Y2Si2O7,C2/m,4.65,12.560591490287848,3.7734917331833993,-0.8966816038994514,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.2+/-0.8; literature value cited there 4.1 (https://arxiv.org/abs/2303.02540)"
+Er2Si2O7,C2/m,4.1,12.366879930448878,3.7152963074154632,-0.3932808300240582,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 4.3+/-0.8; literature value cited there 3.9 (https://arxiv.org/abs/2303.02540)"
+Yb2Si2O7,C2/m,4.45,23.36604917299667,7.019700740975148,3.4083721299473417,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 4.9+/-0.4; literature value cited there 4.0 (https://arxiv.org/abs/2303.02540)"
+Lu2Si2O7,C2/m,4.8,12.03277217801595,3.6149226233598215,-1.2100611486689203,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.4+/-0.8; literature value cited there 4.2 (https://arxiv.org/abs/2303.02540)"
+Y2SiO5,C2/c,8.36,13.180779246659693,3.9598104565890826,-4.698157097398131,"Thermal properties of single-phase Y2SiO5, J. Eur. Ceram. Soc. (https://www.sciencedirect.com/science/article/abs/pii/S0955221908003968)"
+Yb2SiO5,C2/c (from Lu2SiO5),7.2,24.283054187048926,7.295190222699755,0.23676094686259663,"Mechanical and Thermal Properties of Yb2SiO5: A Promising Material for T/EBCs Applications, J. Am. Ceram. Soc. (https://www.researchgate.net/publication/291384842)"
