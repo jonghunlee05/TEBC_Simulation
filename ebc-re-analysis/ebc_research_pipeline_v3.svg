@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 772" width="680" height="772" font-family="Helvetica, Arial, sans-serif">
-  <title>EBC screening pipeline, v3</title>
+  <title>EBC screening pipeline, v3 (grey boxes: out of scope)</title>
   <defs>
     <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,0 L8,4 L0,8 z" fill="#000"/>
@@ -17,14 +17,14 @@
     <rect x="190" y="248" width="300" height="48"/>
     <rect x="40" y="328" width="140" height="48"/>
     <rect x="193" y="328" width="140" height="48"/>
-    <rect x="346" y="328" width="140" height="48"/>
+    <rect x="346" y="328" width="140" height="48" stroke="#aaaaaa"/>
     <rect x="499" y="328" width="140" height="48"/>
     <rect x="190" y="408" width="300" height="48"/>
     <rect x="190" y="476" width="300" height="48"/>
     <rect x="190" y="544" width="300" height="48"/>
     <rect x="40" y="624" width="180" height="48"/>
     <rect x="250" y="624" width="180" height="48"/>
-    <rect x="460" y="624" width="180" height="48"/>
+    <rect x="460" y="624" width="180" height="48" stroke="#aaaaaa"/>
     <rect x="190" y="704" width="300" height="48" stroke-width="1.5"/>
 
     <!-- question -> inputs -->
@@ -85,14 +85,14 @@
     <text x="340" y="268">Reaction energy and products</text>
     <text x="110" y="348">Gibbs at 1300 °C</text>
     <text x="263" y="348">CMAS sweep</text>
-    <text x="416" y="348">Protectiveness</text>
+    <text x="416" y="348" fill="#999999">Protectiveness</text>
     <text x="569" y="348">CTE + modulus</text>
     <text x="340" y="428">Validate against literature</text>
     <text x="340" y="496">Pareto scoring</text>
-    <text x="340" y="564">Targeted DFT on top 5</text>
+    <text x="340" y="564">Targeted DFT check</text>
     <text x="130" y="644">Pareto plot</text>
     <text x="340" y="644">Ranking with uncertainty</text>
-    <text x="550" y="644">Mechanism map</text>
+    <text x="550" y="644" fill="#999999">Mechanism map</text>
     <text x="340" y="724" font-weight="bold">Defensible shortlist</text>
   </g>
 
@@ -101,17 +101,17 @@
     <text x="340" y="138">MP entries in chemsys</text>
     <text x="550" y="138">CaO, MgO, anorthite, melt</text>
     <text x="340" y="218">per rare earth, curated entries</text>
-    <text x="340" y="286">InterfacialReactivity hull walk</text>
-    <text x="110" y="366">T-corrected hull</text>
-    <text x="263" y="366">composition grid</text>
-    <text x="416" y="366">ΔV + recursive ΔE</text>
-    <text x="569" y="366">MACE elastic tensors</text>
+    <text x="340" y="286">apatite driving force (+ interfacial)</text>
+    <text x="110" y="366">diagnostic only</text>
+    <text x="263" y="366">11 melt compositions</text>
+    <text x="416" y="366" fill="#999999">out of scope</text>
+    <text x="569" y="366">MACE elastic + MD</text>
     <text x="340" y="446">Yb/Lu/Y/Gd ranking reproduced?</text>
-    <text x="340" y="514">reactivity, CTE, sealing</text>
-    <text x="340" y="582">verify predicted products</text>
-    <text x="130" y="662">ΔG vs CTE mismatch</text>
-    <text x="340" y="662">bounded by CMAS sweep</text>
-    <text x="550" y="662">top 3 degradation paths</text>
+    <text x="340" y="514">apatite driving force vs CTE</text>
+    <text x="340" y="582">QE PBE: Sc, Y, Lu, Yb apatite reaction</text>
+    <text x="130" y="662">ΔE vs CTE mismatch</text>
+    <text x="340" y="662">±σ bounds on every entry</text>
+    <text x="550" y="662" fill="#999999">out of scope</text>
     <text x="340" y="742">ranked vs Yb₂Si₂O₇ baseline</text>
     <text x="656" y="386" text-anchor="middle" transform="rotate(-90 656 386)">corrected entries</text>
   </g>

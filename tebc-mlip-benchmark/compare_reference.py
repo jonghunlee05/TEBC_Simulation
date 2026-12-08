@@ -3,7 +3,11 @@ compare_reference.py  (GitHub Actions: .github/workflows/mlip-benchmark.yml)
 
 Compares the MACE relaxations of beta-RE2Si2O7 (results/*.json) with three
 references:
-  * Materials Project DFT-PBE: the input CIFs (already stored in the JSON);
+  * the Materials Project input CIFs (stored in the JSON). The JSON labels
+    them "DFT-PBE", but the Lu, Sc and Yb CIFs are 2-3 % smaller than MP's
+    PBE (GGA) structures and match MP's default structures instead,
+    probably r2SCAN-relaxed (MP has no PBE Yb at all), so they are called
+    "MP input" here;
   * our own DFT-PBE relaxation (Quantum ESPRESSO, PseudoDojo, 4f in core for
     Lu and Yb) from ../ebc-re-analysis/output/dft_raw.json, where present;
   * experiment, from the compilation table in the J. Adv. Ceram. (2024)
@@ -88,9 +92,10 @@ def main():
     pct = lambda v: "n/a" if pd.isna(v) else f"{v:+.1f}%"
     lines = ["# β-RE₂Si₂O₇: MACE against DFT and experiment", "",
              "Volume per formula unit, MACE relative to each reference "
-             "(PBE itself overestimates volumes by a few percent).", "",
+             "(PBE typically overestimates volumes by 1-3 %; the MP input CIFs are probably "
+             "r2SCAN-relaxed for at least Lu, Sc and Yb, see the docstring).", "",
              f"Experiment: {EXP_SOURCE}.", "",
-             "| RE | Model | vs MP PBE | vs our PBE (QE) | vs experiment | MP PBE vs exp. | our PBE vs exp. |",
+             "| RE | Model | vs MP input | vs our PBE (QE) | vs experiment | MP input vs exp. | our PBE vs exp. |",
              "|---|---|---|---|---|---|---|"]
     for r in df.to_dict("records"):
         lines.append(f"| {r['rare_earth']} | {r['model']} | {pct(r.get('mace_vs_mp_pbe_V_fu_pct'))} | "
