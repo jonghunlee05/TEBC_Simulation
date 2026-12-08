@@ -1,0 +1,119 @@
+name: EBC DFT check
+
+# DFT (Quantum ESPRESSO, PBE) check of the apatite driving force for
+# Sc, Y, Lu and Yb disilicates; see ebc-re-analysis/dft/.
+#   prep    -> MACE pre-relaxation of the 10 starting structures
+#   pass1-3 -> resumable pw.x vc-relax, one job per structure (up to ~16 h each)
+#   analyze -> reaction energies vs the screen; uploads `dft-results`
+# A later run continues from output/dft_raw.json once that is committed.
+#
+#   gh workflow run ebc-dft.yml                  # full run
+#   gh workflow run ebc-dft.yml -f smoke=true    # install check only (SiO2 scf)
+
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "Only check the Quantum ESPRESSO install (SiO2 scf, a few minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    working-directory: ebc-re-analysis
+
+jobs:
+  smoke:
+    if: inputs.smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q quantum-espresso openmpi-bin
+          pip install -q ase==3.28.0 numpy
+          dpkg -s quantum-espresso | grep -i '^version'
+          nproc; free -g
+      - run: dft/get_pseudos.sh
+      - run: python dft/run_qe.py --smoke
+
+  prep:
+    if: ${{ !inputs.smoke }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ebc-re-analysis/ci/requirements-mace.txt
+      - run: |
+          pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r ci/requirements-mace.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mace
+          key: mace-mp-0-medium
+      - run: python dft/prerelax_mace.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dft-start
+          path: ebc-re-analysis/dft/start
+          retention-days: 30
+
+  pass1:
+    needs: prep
+    uses: ./.github/workflows/dft-pass.yml
+    with:
+      pass: 1
+  pass2:
+    needs: [prep, pass1]
+    if: always() && needs.prep.result == 'success'
+    uses: ./.github/workflows/dft-pass.yml
+    with:
+      pass: 2
+  pass3:
+    needs: [prep, pass2]
+    if: always() && needs.prep.result == 'success'
+    uses: ./.github/workflows/dft-pass.yml
+    with:
+      pass: 3
+
+  analyze:
+    needs: [prep, pass3]
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q pandas
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dft-state-*
+          path: ebc-re-analysis/dft/state
+          merge-multiple: true
+      - run: |
+          python dft/analyze.py
+          cat output/dft_report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dft-results
+          path: |
+            ebc-re-analysis/output/dft_raw.json
+            ebc-re-analysis/output/dft_reaction_energies.csv
+            ebc-re-analysis/output/dft_report.md
+            ebc-re-analysis/dft/state
+          retention-days: 30

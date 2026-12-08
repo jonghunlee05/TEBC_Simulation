@@ -1,0 +1,68 @@
+name: DFT relaxation pass (reusable)
+
+# One pass of the resumable Quantum ESPRESSO relaxations, called three
+# times by ebc-dft.yml. Each structure runs in its own job; pw.x stops
+# itself after ~5.3 h and the next pass continues from the last geometry.
+# Converged structures exit at once.
+
+on:
+  workflow_call:
+    inputs:
+      pass:
+        type: number
+        required: true
+
+defaults:
+  run:
+    working-directory: ebc-re-analysis
+
+jobs:
+  relax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [apatite_Sc, apatite_Y, apatite_Lu, apatite_Yb,
+               disilicate_Sc, disilicate_Y, disilicate_Lu, disilicate_Yb,
+               CaSiO3, SiO2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Quantum ESPRESSO and ASE
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q quantum-espresso openmpi-bin
+          pip install -q ase==3.28.0 numpy
+      - uses: actions/cache@v4
+        with:
+          path: ebc-re-analysis/dft/dl
+          key: pseudodojo-nc-sr-04-pbe-standard-3plus
+      - run: dft/get_pseudos.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: dft-start
+          path: ebc-re-analysis/dft/start
+      - name: State from earlier passes
+        if: inputs.pass > 1
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dft-state-${{ matrix.name }}-*
+          path: ebc-re-analysis/dft/state
+          merge-multiple: true
+      - name: Relax ${{ matrix.name }} (pass ${{ inputs.pass }})
+        run: >
+          python dft/run_qe.py --name ${{ matrix.name }} --pass ${{ inputs.pass }}
+          --state-dir dft/state
+          --out dft/state/${{ matrix.name }}_p${{ inputs.pass }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dft-state-${{ matrix.name }}-p${{ inputs.pass }}
+          path: |
+            ebc-re-analysis/dft/state/${{ matrix.name }}_p${{ inputs.pass }}.json
+            ebc-re-analysis/dft/state/${{ matrix.name }}_p${{ inputs.pass }}.out.gz
+          if-no-files-found: ignore
+          retention-days: 30
