@@ -1,0 +1,240 @@
+# CMAS screening of rare-earth silicate EBCs
+
+Which rare-earth (RE) silicates resist attack by molten CMAS
+(calcium-magnesium-alumino-silicate deposits) better than the standard
+environmental barrier coating, β-Yb₂Si₂O₇, while keeping a thermal-expansion
+match to the SiC/SiC substrate?
+
+This folder is a computational screen. It uses Materials Project (MP) DFT
+data, the MACE-MP-0 machine-learned potential, and literature data for
+validation. Everything heavy runs on GitHub Actions
+([`.github/workflows/ebc-screening.yml`](../.github/workflows/ebc-screening.yml)).
+
+![Pipeline](ebc_research_pipeline_v3.svg)
+
+Status of the stages in the diagram:
+
+| Stage | Status |
+|---|---|
+| Candidate set, phase reference, CMAS proxies, phase diagrams | done |
+| Reaction energy and products | done (apatite driving force + interfacial reactions) |
+| Gibbs at 1300 °C | tried; kept as a diagnostic only (see below) |
+| CTE + modulus | done (MACE elastic tensors; CTE from MACE molecular dynamics) |
+| Validate against literature | done: CMAS trend reproduced |
+| Pareto scoring, Pareto plot, ranking with uncertainty | done |
+| CMAS composition sweep, protectiveness, mechanism map | not started |
+| Targeted DFT on top 5 | not started (needs HPC) |
+
+## Method
+
+### 1. Candidates and phase diagrams
+* 95 RE–Si–O compounds (16 rare earths) from MP, listed in
+  [`rare_earth_silicates.csv`](rare_earth_silicates.csv).
+* For each rare earth, a phase diagram of the {RE, Si, O, Ca, Mg, Al} system
+  from MP GGA/GGA+U entries.
+
+### 2. Two gaps in the MP data, and how they are filled
+These gaps decided the earlier version of the ranking, so they are worth stating.
+
+* **Yb has no GGA data in MP.** MP retired its Yb GGA calculations, so Yb
+  compounds exist only as r2SCAN calculations. Before this fix, the Yb phase
+  diagram had no Yb compounds at all. Yb is now rebuilt on the GGA scale:
+  Yb₂O₃ is anchored to its r2SCAN formation energy, and Yb₂Si₂O₇ uses its
+  r2SCAN formation-from-oxides energy shifted by the mean GGA − r2SCAN offset
+  of the same reaction for Lu, Tm and Er (+17.1 ± 0.4 meV/atom).
+* **The apatite is missing.** The main CMAS reaction product, the oxyapatite
+  Ca₂RE₈(SiO₄)₆O₂, is in MP only for La and Ce, so other rare earths could not
+  form it. Missing key phases (apatite, X2 monosilicate, garnet, perovskite)
+  are built by prototype substitution, relaxed with MACE-MP-0 and placed on
+  the MP energy scale through their MACE energy of formation from the binary
+  oxides ([`phase_patch.py`](phase_patch.py)).
+  * MACE error on the 56 phases MP already has: **7.8 meV/atom RMSE**.
+  * MACE is **not** used for Yb. It overbinds every Yb phase by 20–140
+    meV/atom against the trend of the neighbouring rare earths, probably
+    because it was trained on MP's retired Yb data. Yb phases come instead
+    from a quadratic fit of formation energy against RE³⁺ radius (scatter
+    4–11 meV/atom). For Yb₂Si₂O₇, the fit agrees with the r2SCAN-based value
+    to within 2.5 meV/atom.
+
+### 3. Reactivity
+* **Apatite driving force (primary).**
+  x RE silicate + 2 CaSiO₃ (± SiO₂) → Ca₂RE₈(SiO₄)₆O₂ (± SiO₂),
+  in eV per atom of reactants, at 0 K. CaSiO₃ stands in for the Ca-silicate
+  melt. More negative means more prone to apatite formation. This measure was
+  chosen because apatite formation is the degradation mechanism reported in
+  experiments.
+* **Interfacial worst case (secondary).** pymatgen `InterfacialReactivity`
+  against CaO, anorthite, MgO and a model CMAS composition, taking the most
+  negative energy over the four. In practice CaO sets it through
+  CaO + SiO₂ → Ca₂SiO₄, which barely depends on the rare earth. It is
+  reported but not used for ranking.
+* **Uncertainty.** Every patched phase carries its own σ (MACE RMSE, or the
+  fit/anchor σ for Yb). The screen is repeated with patched energies shifted
+  by ±σ to give lower and upper bounds.
+* **1300 °C.** A 1573 K screen with the Bartel et al. (2018) Gibbs-energy
+  descriptor is kept only as a diagnostic. The descriptor's error (~50–60
+  meV/atom) is as large as the reaction energies being compared, and at
+  1573 K it predicts that RE disilicates decompose into their oxides, which
+  experiments contradict.
+
+### 4. Elastic moduli and thermal expansion
+* Elastic tensors from MACE by finite strain (±0.5 %, ions relaxed). Against
+  MP DFT tensors (6 compounds): bulk modulus error 4.3 %, shear 6.2 %.
+* A Debye–Grüneisen CTE estimate from the moduli was tried. It does not
+  reproduce the literature (leave-one-out error 2.9 ×10⁻⁶ K⁻¹; it cannot
+  separate disilicates, about 4, from monosilicates, 7–8), so it is used only
+  as a last resort.
+* **CTE from MACE molecular dynamics** ([`mlip/mace_md_cte.py`](mlip/mace_md_cte.py)).
+  For 29 structures (Yb excluded, see above), NPT MD at 300 K and 1573 K
+  (supercells up to 220 atoms, 2 ps equilibration, 4 ps production) gives
+  the mean linear CTE ((V₁₅₇₃/V₃₀₀)^⅓ − 1)/1273 K, with no fitting to experiment.
+
+  | Compound | Literature | MACE MD | Error |
+  |---|---|---|---|
+  | β-Y₂Si₂O₇ | 3.9 | 4.46 ± 0.15 | +0.56 |
+  | β-Lu₂Si₂O₇ | 4.0 | 4.72 ± 0.11 | +0.72 |
+  | β-Sc₂Si₂O₇ | 5.4 | 5.75 ± 0.10 | +0.35 |
+  | X2-Lu₂SiO₅ | 6.7 | 7.30 ± 0.19 | +0.60 |
+  | X2-Y₂SiO₅ | 8.4 | 7.65 ± 0.10 | −0.75 |
+
+  (×10⁻⁶ K⁻¹; ± is the statistical error of the MD volumes.) RMSE
+  0.61 ×10⁻⁶ K⁻¹, against 2.9 for the Debye–Grüneisen model. MD keeps
+  the β-disilicates (C2/m, 4.4–5.8) apart from the monosilicates and the
+  other disilicate polymorphs (6.9–10.2), and gets the order within the
+  β-disilicates right (Sc > Lu > Y). It runs slightly high for the
+  disilicates. Full table: [`output/md_cte_vs_literature.csv`](output/md_cte_vs_literature.csv).
+* For the ranking, the CTE source is the literature value where one exists
+  ([`literature/cte_literature.csv`](literature/cte_literature.csv)), otherwise
+  MACE MD (σ = its RMSE above), and the model only as a last resort.
+
+### 5. Validation
+Experiments report that larger RE cations form apatite more readily, so
+reactivity should rise with RE³⁺ radius: Gd > Y ≥ Er > Yb ≥ Lu
+([`literature/cmas_trend_literature.md`](literature/cmas_trend_literature.md)).
+The test is the Spearman correlation between reactivity and Shannon radius
+within each family. A pass requires ρ ≤ −0.5, with Yb and Lu in the
+less-reactive half.
+
+| Measure | RE₂Si₂O₇ | RE₂SiO₅ |
+|---|---|---|
+| Earlier version (0 K, unpatched) | ρ = +0.44, fail | ρ = +0.73, fail |
+| Interfacial worst case, 0 K | ρ = +0.33, fail | ρ = +0.75, fail |
+| **Apatite driving force, 0 K** | **ρ = −0.76, pass** | **ρ = −0.92, pass** |
+| Apatite driving force, lower / upper bound | pass / pass | pass / pass |
+
+Full report: [`output/validation_report.md`](output/validation_report.md).
+
+## Results so far
+
+Least prone to apatite formation (0 K, eV per atom; lower and upper bounds in brackets):
+
+| Rank | Compound | Apatite driving force |
+|---|---|---|
+| 1 | Sc₂SiO₅ | +0.077 [+0.069, +0.085] |
+| 2 | Sc₂Si₂O₇ | +0.069 [+0.062, +0.075] |
+| 3 | Lu₂Si₂O₇ | +0.043 [+0.037, +0.049] |
+| 4 | **Yb₂Si₂O₇ (baseline)** | +0.039 [+0.038, +0.040] |
+| 5 | Y₂Si₂O₇ | +0.034 [+0.028, +0.040] |
+| 6 | Tm₂Si₂O₇ | +0.032 [+0.026, +0.038] |
+| 7 | Lu₂SiO₅ | +0.031 [+0.023, +0.039] |
+| 8 | Er₂Si₂O₇ | +0.028 [+0.022, +0.034] |
+
+Gd, Sm, Nd and La silicates are much more prone to apatite formation.
+
+Read these numbers as a relative ranking. Most disilicate values are slightly
+positive, which means the apatite reaction is not favoured against
+crystalline CaSiO₃. A real CMAS melt is higher in energy than crystalline
+CaSiO₃, which would shift every value toward reaction.
+
+### Reactivity against thermal-expansion match
+
+Objectives: highest apatite driving force, smallest |CTE − CTE(SiC)| with
+CTE(SiC) = 4.7 ×10⁻⁶ K⁻¹. "Robust" means no other compound beats it on both
+objectives by more than the combined uncertainty.
+
+| Compound | Apatite driving force (eV/atom) | CTE (×10⁻⁶ K⁻¹, source) | Mismatch to SiC | Front |
+|---|---|---|---|---|
+| Sc₂SiO₅ | +0.077 | 7.8 (MD) | +3.1 | nominal + robust |
+| Sc₂Si₂O₇ | +0.069 | 5.4 (lit.) | +0.7 | nominal + robust |
+| **Yb₂Si₂O₇ (baseline)** | +0.039 | 4.1 (lit.) | −0.6 | nominal + robust |
+| Tm₂Si₂O₇ | +0.032 | 4.6 (MD) | −0.1 | nominal + robust |
+| Lu₂Si₂O₇ | +0.043 | 4.0 (lit.) | −0.7 | robust |
+| Y₂Si₂O₇ | +0.034 | 3.9 (lit.) | −0.8 | robust |
+| Er₂Si₂O₇ | +0.028 | 4.4 (MD) | −0.3 | robust |
+| La₂(SiO₃)₃ | +0.007 | 4.4 (MD) | −0.3 | robust |
+
+What this says:
+* The β-disilicates of the small rare earths (Sc, Lu, Yb, Tm, Y, Er) are
+  the only compounds that are good on both counts. Within the uncertainty,
+  they are hard to separate from the baseline, except for Sc₂Si₂O₇.
+* **Sc₂Si₂O₇** is the one candidate that clearly beats Yb₂Si₂O₇ on apatite
+  resistance, at a CTE mismatch of similar size (+0.7 against −0.6). This is
+  a model prediction and still needs checking against Sc-specific CMAS
+  experiments.
+* Sc₂SiO₅ is the most apatite-resistant compound, but its CTE (7.8) is far
+  from SiC's. The same holds for every monosilicate (MD 7.0–10.0).
+* La₂(SiO₃)₃ reaches the robust set only through its CTE. It is metastable
+  in MP (30 meV/atom above the hull), and its driving force is close to
+  zero, so it is not a real candidate.
+
+Full shortlist: [`output/pareto_shortlist.csv`](output/pareto_shortlist.csv),
+plot: [`output/pareto_reactivity_vs_cte.png`](output/pareto_reactivity_vs_cte.png).
+
+## Running it
+
+The workflow needs a repository secret `MP_API_KEY` (a Materials Project API key).
+
+```bash
+gh workflow run ebc-screening.yml                                    # full run
+gh workflow run ebc-screening.yml -f reuse_mace_run_id=<run id>      # reuse MACE results
+gh workflow run ebc-screening.yml -f run_md=true                     # MD CTE for pairs not yet done
+```
+
+Stages: `fetch` (MP data, structures) → `mace` (8 shards: relaxations and
+elastic tensors) → optional `mace-md` → `screen` (reactivity, CTE,
+validation, Pareto). Results are uploaded as the `ebc-screening-results` artifact.
+
+One MD (structure, temperature) pair takes 1.5–3.7 h on a GitHub-hosted
+runner, so `mace-md` runs one pair per job (36 jobs). Finished pairs are kept
+in [`output/md_cte_raw.json`](output/md_cte_raw.json) and skipped by later
+runs; the `screen` job reads that file, so a run without `run_md` still uses
+the MD CTE.
+
+To run the screen locally, using the dependencies in `ci/`:
+
+```bash
+export MP_API_KEY=...
+python fetch_mp_data.py && python mlip/export_structures.py
+python mlip/mace_calc.py                      # MACE environment
+python cmas_reactivity.py && python cte_modulus.py
+python validate_literature.py && python pareto_shortlist.py
+```
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `fetch_mp_data.py` | MP phase-diagram entries and formation energies |
+| `mlip/export_structures.py` | structures for MACE: key phases (native or substituted), oxides, CTE set |
+| `mlip/mace_calc.py` | MACE relaxations and elastic tensors (sharded) |
+| `mlip/mace_md_cte.py` | MACE NPT MD for thermal expansion (sharded) |
+| `phase_patch.py` | fills missing phases and rebuilds Yb |
+| `cmas_reactivity.py` | apatite driving force, interfacial reactions, ranking |
+| `cte_modulus.py` | moduli, CTE (MD / model), CTE mismatch to SiC |
+| `validate_literature.py` | literature trend test and error summary |
+| `pareto_shortlist.py` | reactivity vs CTE Pareto front and plot |
+| `literature/` | literature CTE anchors, substrate values, CMAS trend |
+| `output/` | results of the latest CI run |
+
+## Limitations
+* All reaction energies are 0 K DFT/MLIP energies for crystalline phases. The
+  CMAS melt, kinetics and dissolution rates are not modelled.
+* Patched phases are prototype structures relaxed with MACE. The apatite
+  error estimate rests on only two native MP apatites (La, Ce).
+* Literature CTE values in `literature/` are commonly cited means. Check them
+  against the primary papers before reuse.
+* MD CTE is classical (no zero-point motion) and comes from 4 ps of
+  production per temperature. It is a mean over 300–1573 K and says nothing
+  about anisotropy, which matters for coating cracking.
+* Eu and Ce silicates with mixed valence are excluded from the apatite measure
+  (not charge-balanced as RE³⁺).
