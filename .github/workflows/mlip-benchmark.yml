@@ -1,0 +1,40 @@
+name: MLIP benchmark comparison
+
+# Compares the MACE relaxations in tebc-mlip-benchmark/results with
+# Materials Project PBE, our Quantum ESPRESSO PBE relaxations
+# (ebc-re-analysis/output/dft_raw.json) and experiment.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tebc-mlip-benchmark/**
+      - ebc-re-analysis/output/dft_raw.json
+      - .github/workflows/mlip-benchmark.yml
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tebc-mlip-benchmark
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q numpy pandas pymatgen==2026.5.4
+      - run: |
+          python compare_reference.py
+          cat results/benchmark_comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-comparison
+          path: |
+            tebc-mlip-benchmark/results/benchmark_comparison.csv
+            tebc-mlip-benchmark/results/benchmark_comparison.md

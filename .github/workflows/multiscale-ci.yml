@@ -1,10 +1,23 @@
-name: CI
+name: Multi-scale modelling CI
+
+# Tests and lint for tebc-multi-scale-modelling/ (moved from that folder's
+# own .github/, where GitHub never ran it).
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - tebc-multi-scale-modelling/**
+      - .github/workflows/multiscale-ci.yml
   pull_request:
     branches: [main]
+    paths:
+      - tebc-multi-scale-modelling/**
+
+defaults:
+  run:
+    working-directory: tebc-multi-scale-modelling
 
 jobs:
   test:
@@ -21,6 +34,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: tebc-multi-scale-modelling/pyproject.toml
 
       - name: Install lightweight test deps
         # Skip heavy scientific packages (fenicsx, pymatgen, fipy, pycalphad,
@@ -44,6 +58,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: tebc-multi-scale-modelling/pyproject.toml
       - run: pip install ruff
       - run: ruff check tebc tests
 
@@ -57,6 +72,7 @@ jobs:
     defaults:
       run:
         shell: bash -el {0}
+        working-directory: tebc-multi-scale-modelling
     steps:
       - uses: actions/checkout@v4
       - uses: conda-incubator/setup-miniconda@v3
