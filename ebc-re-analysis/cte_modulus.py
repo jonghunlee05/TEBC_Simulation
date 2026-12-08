@@ -96,10 +96,27 @@ def mp_elastic(material_ids):
     return {str(d.material_id): (d.bulk_modulus.vrh, d.shear_modulus.vrh) for d in docs}
 
 
+MD_RAW = OUT / "md_cte_raw.json"
+
+
 def load_md():
-    out = {}
+    """Merge MD volumes: the committed results of earlier runs
+    (output/md_cte_raw.json) plus this run's shard files. Every temperature
+    record carries its supercell size, so the merged file is rewritten with
+    the new pairs and can seed the next run."""
+    out = json.loads(MD_RAW.read_text()) if MD_RAW.exists() else {}
+    for rec in out.values():
+        for t in rec["temps"].values():
+            t.setdefault("natoms", rec.get("natoms"))
     for f in sorted(MLIP.glob("md_cte*.json")):
-        out.update(json.loads(f.read_text()))
+        for name, rec in json.loads(f.read_text()).items():
+            for t in rec["temps"].values():
+                t.setdefault("natoms", rec.get("natoms"))
+            dst = out.setdefault(name, {"temps": {}})
+            dst["temps"].update(rec["temps"])
+            dst.update({k: v for k, v in rec.items() if k != "temps"})
+    if out:
+        MD_RAW.write_text(json.dumps(dict(sorted(out.items())), indent=1))
     return out
 
 
@@ -111,8 +128,10 @@ def add_md_cte(df):
     for name in df.name:
         t = md.get(name, {}).get("temps", {})
         if "300" in t and "1573" in t:
-            v1, v2 = t["300"]["volume_A3"], t["1573"]["volume_A3"]
-            e1, e2 = t["300"]["volume_sem_A3"], t["1573"]["volume_sem_A3"]
+            # per atom, in case the two temperatures used different supercells
+            n1, n2 = t["300"]["natoms"], t["1573"]["natoms"]
+            v1, v2 = t["300"]["volume_A3"] / n1, t["1573"]["volume_A3"] / n2
+            e1, e2 = t["300"]["volume_sem_A3"] / n1, t["1573"]["volume_sem_A3"] / n2
             alpha = ((v2 / v1) ** (1 / 3) - 1) / (1573 - 300)
             # d alpha / d ln V terms, combined in quadrature
             sig = (v2 / v1) ** (1 / 3) / 3 * np.hypot(e1 / v1, e2 / v2) / (1573 - 300)

@@ -13,9 +13,15 @@ Classical MD has no zero-point motion, so it overestimates expansion well
 below the Debye temperature; most of the 300-1573 K range is above it for
 these silicates, so the mean value is affected less than alpha(300 K).
 
-Results: one JSON per shard, written after every temperature.
+Work is split into (structure, temperature) pairs. Pairs already present in
+the seed file (output/md_cte_raw.json, the merged results of earlier runs) are
+skipped, and the rest are spread over the shards, so a run continues where
+the last one stopped. One pair takes 1.5-3.7 h on a GitHub-hosted runner.
 
-    python mlip/mace_md_cte.py --shard 0 --nshards 16 --results mlip/md_cte_shard0.json
+Results: one JSON per shard, holding only the pairs computed by that shard,
+written after every pair.
+
+    python mlip/mace_md_cte.py --shard 0 --nshards 36 --results mlip/md_cte_shard0.json
 """
 from __future__ import annotations
 
@@ -36,7 +42,8 @@ from mace.calculators import mace_mp
 HERE = Path(__file__).resolve().parent
 STRUCT = HERE / "structures"
 
-TEMPS = [300.0, 900.0, 1573.0]
+TEMPS = [300.0, 1573.0]     # 900 K was run for some structures in the first run
+SEED = HERE.parent / "output" / "md_cte_raw.json"
 MIN_WIDTH = 9.0            # A, minimum perpendicular supercell width
 MAX_ATOMS = 220
 TIMESTEP_FS = 2.0
@@ -77,13 +84,14 @@ def md_volume(atoms, temp):
             "temperature_mean_K": float(np.mean(temps))}
 
 
-def shard_names(names, nsites, shard, nshards):
-    cost = {n: min(nsites[n] * 8, MAX_ATOMS) for n in names}
+def shard_pairs(pairs, nsites, shard, nshards):
+    """Greedy balance of (name, temp) pairs; cost ~ supercell size."""
+    cost = {p: min(nsites[p[0]] * 8, MAX_ATOMS) for p in pairs}
     loads, buckets = [0.0] * nshards, [[] for _ in range(nshards)]
-    for n in sorted(names, key=lambda n: (-cost[n], n)):
+    for p in sorted(pairs, key=lambda p: (-cost[p], p)):
         i = loads.index(min(loads))
-        buckets[i].append(n)
-        loads[i] += cost[n]
+        buckets[i].append(p)
+        loads[i] += cost[p]
     return sorted(buckets[shard])
 
 
@@ -92,19 +100,25 @@ def main():
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--results", default=str(HERE / "md_cte.json"))
+    ap.add_argument("--seed", default=str(SEED))
     args = ap.parse_args()
     out = Path(args.results)
 
     manifest = json.loads((HERE / "manifest.json").read_text())["cte"]
     names = [n for n, v in manifest.items() if v["re"] != "Yb"]
     nsites = {n: manifest[n]["nsites"] for n in names}
-    names = shard_names(names, nsites, args.shard, args.nshards)
-    print(f"shard {args.shard}/{args.nshards}: {names}", flush=True)
-
+    seed = Path(args.seed)
+    done = json.loads(seed.read_text()) if seed.exists() else {}
     results = json.loads(out.read_text()) if out.exists() else {}
-    calc = mace_mp(model="medium", device="cpu", default_dtype="float32")
+    have = lambda n, k: k in done.get(n, {}).get("temps", {}) or k in results.get(n, {}).get("temps", {})
+    pairs = [(n, f"{t:.0f}") for n in names for t in TEMPS if not have(n, f"{t:.0f}")]
+    mine = shard_pairs(pairs, nsites, args.shard, args.nshards)
+    print(f"{len(pairs)} pairs left; shard {args.shard}/{args.nshards}: {mine}", flush=True)
+    if not mine:
+        return
 
-    for name in names:
+    calc = mace_mp(model="medium", device="cpu", default_dtype="float32")
+    for name in sorted({n for n, _ in mine}):
         rec = results.setdefault(name, {"temps": {}})
         atoms = read(STRUCT / f"{name}.cif")
         atoms.calc = calc
@@ -112,13 +126,10 @@ def main():
         sc, reps = supercell(atoms)
         sc.calc = calc
         rec.update(natoms=len(sc), reps=reps, volume_0K_A3=float(sc.get_volume()))
-        for temp in TEMPS:
-            key = f"{temp:.0f}"
-            if key in rec["temps"]:
-                continue
+        for key in [k for n, k in mine if n == name]:
             t0 = time.time()
-            rec["temps"][key] = md_volume(sc, temp)
-            rec["temps"][key]["seconds"] = round(time.time() - t0, 1)
+            rec["temps"][key] = md_volume(sc, float(key))
+            rec["temps"][key].update(seconds=round(time.time() - t0, 1), natoms=len(sc))
             out.write_text(json.dumps(results, indent=1))
             print(f"{name:40s} T={key:>5s} K  V={rec['temps'][key]['volume_A3']:.2f} A3 "
                   f"({rec['temps'][key]['seconds']} s, {len(sc)} atoms)", flush=True)
