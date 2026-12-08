@@ -1,8 +1,8 @@
 formula,polymorph,space_group,cte_1e6_per_K,uncertainty_1e6_per_K,temperature_range,reference,note
-Yb2Si2O7,beta,C2/m,4.1,0.4,RT-1200C,"Richards et al., Acta Mater. 103 (2016) 448",verify against primary source
-Lu2Si2O7,beta,C2/m,4.0,0.4,RT-1400C,"Fernandez-Carrion et al., J. Am. Ceram. Soc. (2013); Ueno et al. (2006)",reported 3.7-4.2
-Y2Si2O7,beta,C2/m,3.9,0.4,300-1473K,"Sun, Zhou et al., J. Mater. Res. 23 (2008)",verify against primary source
-Sc2Si2O7,beta,C2/m,5.4,0.5,RT-1000C,"Fernandez-Carrion et al., J. Am. Ceram. Soc. 94 (2011)",verify against primary source
-Y2SiO5,X2,C2/c,8.4,0.6,300-1473K,"Sun, Zhou et al., J. Mater. Res. 23 (2008)",verify against primary source
-Yb2SiO5,X2,C2/c,7.2,0.7,RT-1200C,"Richards et al., Acta Mater. 103 (2016) 448",reported 6.8-7.5
-Lu2SiO5,X2,C2/c,6.7,0.7,RT-1400C,"literature range 6-7.5 (multiple sources)",low confidence anchor
+Sc2Si2O7,beta,C2/m,5.4,0.7,RT-1250C,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.4+/-0.7; literature value cited there 5.4 (https://arxiv.org/abs/2303.02540)",both values agree
+Y2Si2O7,beta,C2/m,4.65,0.8,RT-1250C,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.2+/-0.8; literature value cited there 4.1 (https://arxiv.org/abs/2303.02540)",mean of the two; uncertainty = larger of stated error and half the spread
+Er2Si2O7,beta,C2/m,4.1,0.8,RT-1250C,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 4.3+/-0.8; literature value cited there 3.9 (https://arxiv.org/abs/2303.02540)",mean of the two
+Yb2Si2O7,beta,C2/m,4.45,0.45,RT-1250C,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 4.9+/-0.4; literature value cited there 4.0 (https://arxiv.org/abs/2303.02540)",mean of the two; other studies report 4.6-4.8
+Lu2Si2O7,beta,C2/m,4.8,0.8,RT-1250C,"Toher et al., arXiv:2303.02540 (2023), Table 2: dilatometry 5.4+/-0.8; literature value cited there 4.2 (https://arxiv.org/abs/2303.02540)",mean of the two
+Y2SiO5,X2,C2/c,8.36,0.5,300-1573K,"Thermal properties of single-phase Y2SiO5, J. Eur. Ceram. Soc. (https://www.sciencedirect.com/science/article/abs/pii/S0955221908003968)",8.36+/-0.5 as reported
+Yb2SiO5,X2,C2/c,7.2,0.3,473-1623K,"Mechanical and Thermal Properties of Yb2SiO5: A Promising Material for T/EBCs Applications, J. Am. Ceram. Soc. (https://www.researchgate.net/publication/291384842)",7.1-7.2 reported in separate studies; uncertainty assumed

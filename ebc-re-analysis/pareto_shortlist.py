@@ -142,7 +142,7 @@ def main():
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], marker="o", ls="", color=c, label=l) for c, l in
                        [("black", "Pareto front"), ("#777777", "robust (within uncertainty)"),
-                        ("#cccccc", "dominated")]], loc="lower right", fontsize=8)
+                        ("#cccccc", "dominated")]], loc="upper right", fontsize=8, frameon=False)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     for ext in ("png", "svg"):
