@@ -3,7 +3,8 @@ name: EBC CMAS screening
 # Full RE-silicate EBC screen on GitHub-hosted runners:
 #   fetch  -> MP data + structures for MACE
 #   mace   -> MACE-MP-0 relaxations + elastic tensors, sharded
-#   screen -> CMAS reactivity (0 K / 1573 K), CTE, literature validation, Pareto
+#   screen -> CMAS reactivity (0 K / 1573 K), composition sweep, CTE,
+#             literature validation, Pareto
 # Results are uploaded as the `ebc-screening-results` artifact.
 #
 # Needs the repository secret MP_API_KEY (Materials Project API key).
@@ -243,6 +244,12 @@ jobs:
         env:
           MP_API_KEY: ${{ secrets.MP_API_KEY }}
         run: python cmas_reactivity.py
+      - name: CMAS composition sweep
+        env:
+          MP_API_KEY: ${{ secrets.MP_API_KEY }}
+        run: |
+          python cmas_composition_sweep.py
+          cat output/cmas_sweep_report.md >> "$GITHUB_STEP_SUMMARY"
       - name: CTE + modulus
         env:
           MP_API_KEY: ${{ secrets.MP_API_KEY }}
