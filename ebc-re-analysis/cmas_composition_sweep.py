@@ -27,6 +27,14 @@ For every melt: the literature trend check of validate_literature.py, the
 rank correlation with the CaSiO3 ranking, and the Sc2Si2O7 - Yb2Si2O7 gap
 with -/+ sigma bounds. Melts are crystalline here, as in the main screen.
 
+What this can and cannot test: within one family (all RE2Si2O7, say) every
+compound has the same x, k and leftover for a given melt, so the melt and
+leftover energies are the same for all of them and only the per-atom
+normalisation changes. The order within a family, and so the trend check and
+the Sc2Si2O7 - Yb2Si2O7 sign, cannot change with melt composition here. The
+sweep tests comparisons between families (disilicates against
+monosilicates), whose stoichiometry does depend on the melt.
+
 Inputs : .pd_cache, mlip results (as cmas_reactivity.py)
 Outputs: output/cmas_sweep.csv, output/cmas_sweep_summary.csv,
          output/cmas_sweep_report.md, output/cmas_sweep.png/.svg

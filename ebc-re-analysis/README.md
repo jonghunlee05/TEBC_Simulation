@@ -22,7 +22,8 @@ Status of the stages in the diagram:
 | CTE + modulus | done (MACE elastic tensors; CTE from MACE molecular dynamics) |
 | Validate against literature | done: CMAS trend reproduced |
 | Pareto scoring, Pareto plot, ranking with uncertainty | done |
-| CMAS composition sweep, protectiveness, mechanism map | not started |
+| CMAS composition sweep | done |
+| Protectiveness, mechanism map | not started (would need melt and kinetics models) |
 | Targeted DFT on top 5 | not started (needs HPC) |
 
 ## Method
@@ -124,6 +125,35 @@ less-reactive half.
 
 Full report: [`output/validation_report.md`](output/validation_report.md).
 
+### 6. CMAS composition sweep
+[`cmas_composition_sweep.py`](cmas_composition_sweep.py) recomputes the
+apatite driving force against 11 melt compositions instead of CaSiO₃: a
+Ca–Si series from CaSi₃O₇ to Ca₂SiO₄, and the model CMAS glass
+(33 CaO : 9 MgO : 13 AlO₁.₅ : 45 SiO₂, mol%) with Ca-rich, Si-rich, Al-rich
+and Mg-rich variants. The melt and the leftover oxides are taken as their
+most stable crystalline assemblage.
+
+* With CaSiO₃ it reproduces the main screen exactly.
+* **Within a family the result cannot depend on the melt.** All RE₂Si₂O₇
+  compounds share the same reaction stoichiometry for a given melt, so the
+  melt terms are identical and only the per-atom scale changes. The trend
+  check, and Sc₂Si₂O₇ ahead of Yb₂Si₂O₇ (by 23–32 meV/atom, beyond the
+  bounds), therefore hold in all 11 melts by construction, not as an
+  independent confirmation.
+* **Between families the melt matters.** Ca-rich melts favour the
+  monosilicates: for Ca₂SiO₄, Lu₂SiO₅ moves above Lu₂Si₂O₇ and Y₂SiO₅ rises
+  from +0.012 to +0.032 eV/atom (rank correlation with the CaSiO₃ ranking
+  falls to τ = 0.60). This does not change the shortlist, because the
+  monosilicates are ruled out on thermal expansion.
+* So the remaining uncertainty in the Sc₂Si₂O₇ result is not the melt's
+  Ca/Si ratio. It is the apatite energies themselves (MACE, prototype
+  structures) and the crystalline-melt approximation. Targeted DFT is the
+  check for the first.
+
+![Composition sweep](output/cmas_sweep.png)
+
+Full table: [`output/cmas_sweep_report.md`](output/cmas_sweep_report.md).
+
 ## Results so far
 
 Least prone to apatite formation (0 K, eV per atom; lower and upper bounds in brackets):
@@ -191,8 +221,8 @@ gh workflow run ebc-screening.yml -f run_md=true                     # MD CTE fo
 ```
 
 Stages: `fetch` (MP data, structures) → `mace` (8 shards: relaxations and
-elastic tensors) → optional `mace-md` → `screen` (reactivity, CTE,
-validation, Pareto). Results are uploaded as the `ebc-screening-results` artifact.
+elastic tensors) → optional `mace-md` → `screen` (reactivity, composition
+sweep, CTE, validation, Pareto). Results are uploaded as the `ebc-screening-results` artifact.
 
 One MD (structure, temperature) pair takes 1.5–3.7 h on a GitHub-hosted
 runner, so `mace-md` runs one pair per job (36 jobs). Finished pairs are kept
@@ -206,7 +236,7 @@ To run the screen locally, using the dependencies in `ci/`:
 export MP_API_KEY=...
 python fetch_mp_data.py && python mlip/export_structures.py
 python mlip/mace_calc.py                      # MACE environment
-python cmas_reactivity.py && python cte_modulus.py
+python cmas_reactivity.py && python cmas_composition_sweep.py && python cte_modulus.py
 python validate_literature.py && python pareto_shortlist.py
 ```
 
@@ -220,6 +250,7 @@ python validate_literature.py && python pareto_shortlist.py
 | `mlip/mace_md_cte.py` | MACE NPT MD for thermal expansion (sharded) |
 | `phase_patch.py` | fills missing phases and rebuilds Yb |
 | `cmas_reactivity.py` | apatite driving force, interfacial reactions, ranking |
+| `cmas_composition_sweep.py` | apatite driving force against 11 melt compositions |
 | `cte_modulus.py` | moduli, CTE (MD / model), CTE mismatch to SiC |
 | `validate_literature.py` | literature trend test and error summary |
 | `pareto_shortlist.py` | reactivity vs CTE Pareto front and plot |
