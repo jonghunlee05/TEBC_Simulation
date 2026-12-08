@@ -133,16 +133,16 @@ def main():
 
     # --- consistency with the main screen --------------------------------
     tc = pd.read_csv(OUT / "cmas_top_candidates.csv")
-    ref = sw[sw.melt == REFERENCE].merge(tc[["rare_earth", "formula", "apatite_dE_eV_per_atom"]],
+    ref = sw[sw["melt"] == REFERENCE].merge(tc[["rare_earth", "formula", "apatite_dE_eV_per_atom"]],
                                          on=["rare_earth", "formula"])
     dev = (ref.dE_eV_per_atom - ref.apatite_dE_eV_per_atom).abs().max()
     print(f"\nCaSiO3 melt vs main screen: max |difference| {dev*1000:.2f} meV/atom")
 
     # --- per-melt summary ------------------------------------------------
-    ref_rank = sw[sw.melt == REFERENCE].set_index(["rare_earth", "formula"]).dE_eV_per_atom
+    ref_rank = sw[sw["melt"] == REFERENCE].set_index(["rare_earth", "formula"]).dE_eV_per_atom
     summary = []
     for label, (series, cao, melt) in MELTS.items():
-        s = sw[sw.melt == label].copy()
+        s = sw[sw["melt"] == label].copy()
         rec = {"melt": label, "series": series, "composition": melt.formula.replace(" ", ""),
                "melt_cao_fraction": cao, "n": len(s)}
         for fam in FAMILIES:
@@ -195,7 +195,7 @@ def main():
     styles = ["-", "--", "-.", ":"]
     fig, ax = plt.subplots(figsize=(9, 5.5))
     for i, f in enumerate(TRACKED):
-        d = sw[sw.formula == f].assign(x=lambda t: t.melt.map(xpos)).sort_values("x")
+        d = sw[sw.formula == f].assign(x=lambda t: t["melt"].map(xpos)).sort_values("x")
         for series, part in d.groupby("series"):
             ax.plot(part.x, part.dE_eV_per_atom, color="black",
                     lw=2 if f in (CHALLENGER, BASELINE) else 0.9,
