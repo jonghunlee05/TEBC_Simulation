@@ -102,7 +102,7 @@ def run_pw(atoms, calculation, workdir, ecut, max_seconds):
     write(pin, atoms, format="espresso-in", input_data=input_data,
           pseudopotentials=pseudos, kpts=kpts)
     nproc = os.cpu_count() or 1
-    cmd = ["mpirun", "-np", str(nproc), "pw.x", "-in", str(pin)]
+    cmd = ["mpirun", "--oversubscribe", "-np", str(nproc), "pw.x", "-in", str(pin)]
     print(" ".join(cmd), f"k-points {kpts}", flush=True)
     t0 = time.time()
     with pout.open("w") as fh:
