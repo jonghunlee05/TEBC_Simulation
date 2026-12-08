@@ -5,19 +5,22 @@
     "volume_A3": 1251.2790436199614,
     "volume_sem_A3": 0.09299555374005605,
     "temperature_mean_K": 299.1326268058596,
-    "seconds": 6867.8
+    "seconds": 6867.8,
+    "natoms": 96
    },
    "900": {
     "volume_A3": 1270.0310566703658,
     "volume_sem_A3": 0.32044462206233404,
     "temperature_mean_K": 896.3065403754866,
-    "seconds": 6423.2
+    "seconds": 6423.2,
+    "natoms": 96
    },
    "1573": {
     "volume_A3": 1292.1432506668816,
     "volume_sem_A3": 0.19883231842409138,
     "temperature_mean_K": 1575.512175277653,
-    "seconds": 6069.7
+    "seconds": 6069.7,
+    "natoms": 96
    }
   },
   "natoms": 96,
@@ -34,19 +37,22 @@
     "volume_A3": 1141.0571236687017,
     "volume_sem_A3": 0.0387003591200269,
     "temperature_mean_K": 300.03664257683255,
-    "seconds": 5690.4
+    "seconds": 5690.4,
+    "natoms": 88
    },
    "900": {
     "volume_A3": 1151.947052867598,
     "volume_sem_A3": 0.09550529233459326,
     "temperature_mean_K": 897.2338692169511,
-    "seconds": 5622.4
+    "seconds": 5622.4,
+    "natoms": 88
    },
    "1573": {
     "volume_A3": 1161.2753641182812,
     "volume_sem_A3": 0.19380291839215696,
     "temperature_mean_K": 1563.6734431630512,
-    "seconds": 5631.8
+    "seconds": 5631.8,
+    "natoms": 88
    }
   },
   "natoms": 88,
@@ -63,19 +69,22 @@
     "volume_A3": 1667.6631879499366,
     "volume_sem_A3": 0.12407385792141537,
     "temperature_mean_K": 302.0360973899844,
-    "seconds": 7329.2
+    "seconds": 7329.2,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1694.8423207479814,
     "volume_sem_A3": 0.2670476941113752,
     "temperature_mean_K": 897.6863979520099,
-    "seconds": 6328.7
+    "seconds": 6328.7,
+    "natoms": 128
    },
    "1573": {
     "volume_A3": 1732.0338637335476,
     "volume_sem_A3": 0.35794860520340527,
     "temperature_mean_K": 1572.584704812647,
-    "seconds": 7158.3
+    "seconds": 7158.3,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -92,13 +101,22 @@
     "volume_A3": 1751.1072587734961,
     "volume_sem_A3": 0.2121764788714246,
     "temperature_mean_K": 299.9167136290987,
-    "seconds": 8447.9
+    "seconds": 8447.9,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1781.6488030927185,
     "volume_sem_A3": 0.41326661055017433,
     "temperature_mean_K": 900.1115764411886,
-    "seconds": 8317.5
+    "seconds": 8317.5,
+    "natoms": 128
+   },
+   "1573": {
+    "volume_A3": 1816.0359041398974,
+    "volume_sem_A3": 1.3857371371189138,
+    "temperature_mean_K": 1570.395064267275,
+    "seconds": 5942.7,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -107,7 +125,7 @@
    2,
    2
   ],
-  "volume_0K_A3": 1735.8779704937785
+  "volume_0K_A3": 1735.8781044063717
  },
  "cte_mp-1209079_Sc2SiO5": {
   "temps": {
@@ -115,19 +133,22 @@
     "volume_A3": 1558.1613379390985,
     "volume_sem_A3": 0.17946027067995277,
     "temperature_mean_K": 300.0731029303099,
-    "seconds": 6397.5
+    "seconds": 6397.5,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1579.61123243913,
     "volume_sem_A3": 0.18544034781359264,
     "temperature_mean_K": 905.1957212024529,
-    "seconds": 6328.0
+    "seconds": 6328.0,
+    "natoms": 128
    },
    "1573": {
     "volume_A3": 1604.872013371266,
     "volume_sem_A3": 0.2663743305785087,
     "temperature_mean_K": 1563.8111507121978,
-    "seconds": 6307.4
+    "seconds": 6307.4,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -144,7 +165,15 @@
     "volume_A3": 2403.3316850707097,
     "volume_sem_A3": 0.2908545023160756,
     "temperature_mean_K": 299.6958337545764,
-    "seconds": 12675.3
+    "seconds": 12675.3,
+    "natoms": 176
+   },
+   "1573": {
+    "volume_A3": 2472.0411869207296,
+    "volume_sem_A3": 2.0845335539580625,
+    "temperature_mean_K": 1573.6964741775685,
+    "seconds": 12727.5,
+    "natoms": 176
    }
   },
   "natoms": 176,
@@ -161,7 +190,15 @@
     "volume_A3": 2334.6133594652856,
     "volume_sem_A3": 0.5145432513562623,
     "temperature_mean_K": 300.83227978437617,
-    "seconds": 13228.1
+    "seconds": 13228.1,
+    "natoms": 176
+   },
+   "1573": {
+    "volume_A3": 2426.889726054375,
+    "volume_sem_A3": 3.2932052357017088,
+    "temperature_mean_K": 1576.1928918979133,
+    "seconds": 10976.5,
+    "natoms": 176
    }
   },
   "natoms": 176,
@@ -170,7 +207,7 @@
    2,
    1
   ],
-  "volume_0K_A3": 2305.9780283461446
+  "volume_0K_A3": 2305.967325845247
  },
  "cte_mp-16969_Lu2SiO5": {
   "temps": {
@@ -178,13 +215,22 @@
     "volume_A3": 1676.4767404765819,
     "volume_sem_A3": 0.2319721151930397,
     "temperature_mean_K": 299.19483825298397,
-    "seconds": 8683.3
+    "seconds": 8683.3,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1700.5983175126353,
     "volume_sem_A3": 0.4403588905918432,
     "temperature_mean_K": 897.0774949343747,
-    "seconds": 8627.9
+    "seconds": 8627.9,
+    "natoms": 128
+   },
+   "1573": {
+    "volume_A3": 1723.640787114531,
+    "volume_sem_A3": 1.205556331085062,
+    "temperature_mean_K": 1579.3812528042158,
+    "seconds": 9134.8,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -201,13 +247,22 @@
     "volume_A3": 2171.726344450435,
     "volume_sem_A3": 0.17436363707770244,
     "temperature_mean_K": 299.478986606902,
-    "seconds": 9600.9
+    "seconds": 9600.9,
+    "natoms": 176
    },
    "900": {
     "volume_A3": 2203.52711421692,
     "volume_sem_A3": 0.43071213238495715,
     "temperature_mean_K": 901.8889505181803,
-    "seconds": 9542.9
+    "seconds": 9542.9,
+    "natoms": 176
+   },
+   "1573": {
+    "volume_A3": 2242.331368633713,
+    "volume_sem_A3": 1.5475460023965368,
+    "temperature_mean_K": 1572.710511166181,
+    "seconds": 10235.3,
+    "natoms": 176
    }
   },
   "natoms": 176,
@@ -216,7 +271,57 @@
    2,
    1
   ],
-  "volume_0K_A3": 2159.138696366052
+  "volume_0K_A3": 2159.1386990578917
+ },
+ "cte_mp-17065_Ho2SiO5": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1685.1501165308823,
+    "volume_sem_A3": 0.8071012003558569,
+    "temperature_mean_K": 1568.0962375783367,
+    "seconds": 7577.3,
+    "natoms": 128
+   },
+   "300": {
+    "volume_A3": 1628.504373512586,
+    "volume_sem_A3": 0.15396737220265252,
+    "temperature_mean_K": 299.84886656800626,
+    "seconds": 6945.7,
+    "natoms": 128
+   }
+  },
+  "natoms": 128,
+  "reps": [
+   1,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1616.8333210911167
+ },
+ "cte_mp-17235_Sm2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 2517.226083858276,
+    "volume_sem_A3": 1.904031389810706,
+    "temperature_mean_K": 1575.918785374431,
+    "seconds": 8972.1,
+    "natoms": 176
+   },
+   "300": {
+    "volume_A3": 2451.7514380969956,
+    "volume_sem_A3": 0.37195420372086957,
+    "temperature_mean_K": 299.6912939078068,
+    "seconds": 9398.0,
+    "natoms": 176
+   }
+  },
+  "natoms": 176,
+  "reps": [
+   2,
+   2,
+   1
+  ],
+  "volume_0K_A3": 2432.3556002089563
  },
  "cte_mp-17308_Tb2Si2O7": {
   "temps": {
@@ -224,7 +329,15 @@
     "volume_A3": 2194.888178858498,
     "volume_sem_A3": 0.19931758523698723,
     "temperature_mean_K": 300.5274914458799,
-    "seconds": 11339.9
+    "seconds": 11339.9,
+    "natoms": 176
+   },
+   "1573": {
+    "volume_A3": 2264.0220457307355,
+    "volume_sem_A3": 1.2840799621172894,
+    "temperature_mean_K": 1569.6143436799166,
+    "seconds": 9336.4,
+    "natoms": 176
    }
   },
   "natoms": 176,
@@ -241,13 +354,22 @@
     "volume_A3": 1609.1603904024735,
     "volume_sem_A3": 0.11130398252478599,
     "temperature_mean_K": 299.5766577352852,
-    "seconds": 7736.4
+    "seconds": 7736.4,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1631.8786279140868,
     "volume_sem_A3": 0.26352083651290703,
     "temperature_mean_K": 899.0019586309905,
-    "seconds": 7591.8
+    "seconds": 7591.8,
+    "natoms": 128
+   },
+   "1573": {
+    "volume_A3": 1660.0911490063131,
+    "volume_sem_A3": 0.8490614994138955,
+    "temperature_mean_K": 1575.4274413434737,
+    "seconds": 6406.6,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -264,7 +386,15 @@
     "volume_A3": 2291.9480213800744,
     "volume_sem_A3": 0.22116779081290355,
     "temperature_mean_K": 299.5573540943845,
-    "seconds": 13051.2
+    "seconds": 13051.2,
+    "natoms": 176
+   },
+   "1573": {
+    "volume_A3": 2362.8249024215615,
+    "volume_sem_A3": 1.6620395977259177,
+    "temperature_mean_K": 1571.506363788388,
+    "seconds": 8963.2,
+    "natoms": 176
    }
   },
   "natoms": 176,
@@ -273,7 +403,7 @@
    2,
    1
   ],
-  "volume_0K_A3": 2277.3235069094644
+  "volume_0K_A3": 2277.323746172932
  },
  "cte_mp-3520_Y2SiO5": {
   "temps": {
@@ -281,19 +411,22 @@
     "volume_A3": 1791.2313359636153,
     "volume_sem_A3": 0.22898732292367968,
     "temperature_mean_K": 300.53842298737453,
-    "seconds": 5924.6
+    "seconds": 5924.6,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1815.0235664651316,
     "volume_sem_A3": 0.47536899448599246,
     "temperature_mean_K": 902.0509974082452,
-    "seconds": 4912.7
+    "seconds": 4912.7,
+    "natoms": 128
    },
    "1573": {
     "volume_A3": 1844.1013256084127,
     "volume_sem_A3": 0.673211470699628,
     "temperature_mean_K": 1572.1030394555526,
-    "seconds": 5729.2
+    "seconds": 5729.2,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -310,19 +443,22 @@
     "volume_A3": 1916.9889380367915,
     "volume_sem_A3": 0.24740243092203584,
     "temperature_mean_K": 301.13124062139275,
-    "seconds": 5332.1
+    "seconds": 5332.1,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1947.347884070092,
     "volume_sem_A3": 0.5705556859818423,
     "temperature_mean_K": 897.038966771551,
-    "seconds": 5261.0
+    "seconds": 5261.0,
+    "natoms": 128
    },
    "1573": {
     "volume_A3": 1986.8638987689033,
     "volume_sem_A3": 0.6901235587574174,
     "temperature_mean_K": 1580.0154647442284,
-    "seconds": 5116.6
+    "seconds": 5116.6,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -339,7 +475,15 @@
     "volume_A3": 2480.8279253956016,
     "volume_sem_A3": 0.39009118159271816,
     "temperature_mean_K": 300.1845949148007,
-    "seconds": 12038.0
+    "seconds": 12038.0,
+    "natoms": 172
+   },
+   "1573": {
+    "volume_A3": 2569.3038761143307,
+    "volume_sem_A3": 2.841020228273774,
+    "temperature_mean_K": 1567.174318891526,
+    "seconds": 10187.4,
+    "natoms": 172
    }
   },
   "natoms": 172,
@@ -348,7 +492,7 @@
    2,
    1
   ],
-  "volume_0K_A3": 2459.1165373388553
+  "volume_0K_A3": 2459.1169022841405
  },
  "cte_mp-542831_Gd2SiO5": {
   "temps": {
@@ -356,13 +500,22 @@
     "volume_A3": 1713.7475632046285,
     "volume_sem_A3": 0.1989792752236029,
     "temperature_mean_K": 301.22825913463794,
-    "seconds": 8474.3
+    "seconds": 8474.3,
+    "natoms": 128
    },
    "900": {
     "volume_A3": 1744.7865932501945,
     "volume_sem_A3": 0.49871421684384254,
     "temperature_mean_K": 901.7139620904194,
-    "seconds": 8342.5
+    "seconds": 8342.5,
+    "natoms": 128
+   },
+   "1573": {
+    "volume_A3": 1778.0756955747067,
+    "volume_sem_A3": 1.3649527733314972,
+    "temperature_mean_K": 1571.5298185714678,
+    "seconds": 7199.1,
+    "natoms": 128
    }
   },
   "natoms": 128,
@@ -371,15 +524,48 @@
    2,
    2
   ],
-  "volume_0K_A3": 1698.5814889837366
+  "volume_0K_A3": 1698.5814952834394
  },
- "cte_mp-7193_Lu2Si2O7": {
+ "cte_mp-555983_Er2SiO5": {
   "temps": {
+   "1573": {
+    "volume_A3": 1783.7959664802056,
+    "volume_sem_A3": 1.3187808086888233,
+    "temperature_mean_K": 1562.0016691972342,
+    "seconds": 8650.5,
+    "natoms": 128
+   },
    "300": {
-    "volume_A3": 1121.364424302099,
-    "volume_sem_A3": 0.0546897660288806,
-    "temperature_mean_K": 299.393512415557,
-    "seconds": 3896.0
+    "volume_A3": 1736.847697657386,
+    "volume_sem_A3": 0.22957580800884544,
+    "temperature_mean_K": 301.47732766755564,
+    "seconds": 7578.8,
+    "natoms": 128
+   }
+  },
+  "natoms": 128,
+  "reps": [
+   1,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1725.7219362932512
+ },
+ "cte_mp-5594_Sc2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1068.0942427410607,
+    "volume_sem_A3": 0.3943492067543628,
+    "temperature_mean_K": 1561.020030905011,
+    "seconds": 5011.2,
+    "natoms": 88
+   },
+   "300": {
+    "volume_A3": 1044.9633089394615,
+    "volume_sem_A3": 0.03489903536028096,
+    "temperature_mean_K": 302.3390132446665,
+    "seconds": 5391.1,
+    "natoms": 88
    }
   },
   "natoms": 88,
@@ -388,6 +574,231 @@
    2,
    2
   ],
-  "volume_0K_A3": 1115.7751865742266
+  "volume_0K_A3": 1041.1597667748804
+ },
+ "cte_mp-560132_Nd2SiO5": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1887.1944986141864,
+    "volume_sem_A3": 1.5076734893979693,
+    "temperature_mean_K": 1565.566843597508,
+    "seconds": 7350.5,
+    "natoms": 128
+   },
+   "300": {
+    "volume_A3": 1822.1001775705838,
+    "volume_sem_A3": 0.22286107252332313,
+    "temperature_mean_K": 299.71136201253665,
+    "seconds": 7181.2,
+    "natoms": 128
+   }
+  },
+  "natoms": 128,
+  "reps": [
+   1,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1808.2635351349559
+ },
+ "cte_mp-5652_Y2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1205.1155334272207,
+    "volume_sem_A3": 0.6912334498610498,
+    "temperature_mean_K": 1572.9385675814397,
+    "seconds": 5063.8,
+    "natoms": 88
+   },
+   "300": {
+    "volume_A3": 1184.8072757203938,
+    "volume_sem_A3": 0.044120018675771935,
+    "temperature_mean_K": 298.4657593787264,
+    "seconds": 4978.8,
+    "natoms": 88
+   }
+  },
+  "natoms": 88,
+  "reps": [
+   2,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1179.7961034708555
+ },
+ "cte_mp-5732_La2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 2682.242172394965,
+    "volume_sem_A3": 2.5405073314463027,
+    "temperature_mean_K": 1566.6378474421517,
+    "seconds": 8210.5,
+    "natoms": 176
+   },
+   "300": {
+    "volume_A3": 2604.4455950536685,
+    "volume_sem_A3": 0.38317524349029725,
+    "temperature_mean_K": 299.8469019469249,
+    "seconds": 10708.6,
+    "natoms": 176
+   }
+  },
+  "natoms": 176,
+  "reps": [
+   2,
+   2,
+   1
+  ],
+  "volume_0K_A3": 2588.370160552071
+ },
+ "cte_mp-581644_Y2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1686.2571418221678,
+    "volume_sem_A3": 1.0643050633347046,
+    "temperature_mean_K": 1572.401131713089,
+    "seconds": 7286.8,
+    "natoms": 132
+   },
+   "300": {
+    "volume_A3": 1629.8567710606183,
+    "volume_sem_A3": 0.24737359117959049,
+    "temperature_mean_K": 299.58501699322323,
+    "seconds": 10401.6,
+    "natoms": 132
+   }
+  },
+  "natoms": 132,
+  "reps": [
+   1,
+   1,
+   1
+  ],
+  "volume_0K_A3": 1618.0932488679887
+ },
+ "cte_mp-5913_Pr2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 2619.525308238802,
+    "volume_sem_A3": 2.0928324562702016,
+    "temperature_mean_K": 1577.4425749242157,
+    "seconds": 12313.6,
+    "natoms": 176
+   },
+   "300": {
+    "volume_A3": 2549.5547809150307,
+    "volume_sem_A3": 0.3100726544039294,
+    "temperature_mean_K": 299.8045389490875,
+    "seconds": 10612.1,
+    "natoms": 176
+   }
+  },
+  "natoms": 176,
+  "reps": [
+   2,
+   2,
+   1
+  ],
+  "volume_0K_A3": 2534.0167656435838
+ },
+ "cte_mp-7064_Er2Si2O7": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1175.227340973358,
+    "volume_sem_A3": 0.34688165859962966,
+    "temperature_mean_K": 1570.1521936330141,
+    "seconds": 4157.6,
+    "natoms": 88
+   },
+   "300": {
+    "volume_A3": 1155.574608798344,
+    "volume_sem_A3": 0.02625009378126832,
+    "temperature_mean_K": 299.3785136079134,
+    "seconds": 4810.2,
+    "natoms": 88
+   }
+  },
+  "natoms": 88,
+  "reps": [
+   2,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1150.214642124522
+ },
+ "cte_mp-7193_Lu2Si2O7": {
+  "temps": {
+   "300": {
+    "volume_A3": 1121.364424302099,
+    "volume_sem_A3": 0.0546897660288806,
+    "temperature_mean_K": 299.393512415557,
+    "seconds": 3896.0,
+    "natoms": 88
+   },
+   "1573": {
+    "volume_A3": 1141.7131193699277,
+    "volume_sem_A3": 0.46960406863913995,
+    "temperature_mean_K": 1567.4779043270644,
+    "seconds": 5082.6,
+    "natoms": 88
+   }
+  },
+  "natoms": 88,
+  "reps": [
+   2,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1115.7751907081172
+ },
+ "cte_mp-756888_La2(SiO3)3": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1714.486990945601,
+    "volume_sem_A3": 1.0025019329628126,
+    "temperature_mean_K": 1578.5607393693529,
+    "seconds": 4956.8,
+    "natoms": 112
+   },
+   "300": {
+    "volume_A3": 1685.9820205243564,
+    "volume_sem_A3": 0.6224275733356068,
+    "temperature_mean_K": 298.984912310873,
+    "seconds": 4884.3,
+    "natoms": 112
+   }
+  },
+  "natoms": 112,
+  "reps": [
+   2,
+   2,
+   1
+  ],
+  "volume_0K_A3": 1670.427007845921
+ },
+ "cte_mp-768317_Dy2SiO5": {
+  "temps": {
+   "1573": {
+    "volume_A3": 1826.836976159866,
+    "volume_sem_A3": 1.0738218200331329,
+    "temperature_mean_K": 1582.1001450675321,
+    "seconds": 7271.3,
+    "natoms": 128
+   },
+   "300": {
+    "volume_A3": 1775.805588987103,
+    "volume_sem_A3": 0.2619048530027195,
+    "temperature_mean_K": 300.60297391221843,
+    "seconds": 6010.9,
+    "natoms": 128
+   }
+  },
+  "natoms": 128,
+  "reps": [
+   1,
+   2,
+   2
+  ],
+  "volume_0K_A3": 1766.787524712352
  }
 }

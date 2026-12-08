@@ -7,8 +7,9 @@ Objectives
   * maximise the apatite driving force at 0 K (less negative = less prone to
     apatite formation), with -/+ sigma bounds from the patched entries
   * minimise |alpha - alpha_SiC|, using the literature CTE where one exists
-    (its reported uncertainty) and the calibrated model otherwise (its
-    leave-one-out error, currently large: see validation_report.md)
+    (its reported uncertainty) and MACE MD otherwise (its RMSE against
+    the literature anchors), and the Debye-Grueneisen model only as a last
+    resort (its leave-one-out error)
 Fronts
   * nominal Pareto front on central values;
   * robust front: a candidate is kept unless another candidate beats it on
@@ -115,17 +116,20 @@ def main():
     print(", ".join(df[df.pareto_robust].formula + " (" + df[df.pareto_robust].space_group + ")"))
 
     # --- plot -----------------------------------------------------------
+    # df was re-sorted above: take the plotted arrays from it again.
+    r = df.apatite_dE_eV_per_atom.values
+    m = df.abs_mismatch.values
     fig, ax = plt.subplots(figsize=(8, 6))
     yerr = np.vstack([np.abs(r - df.apatite_lo_eV_per_atom.values),
                       np.abs(df.apatite_hi_eV_per_atom.values - r)])
-    color = np.where(df.pareto_nominal, "#c0392b",
-                     np.where(df.pareto_robust, "#e67e22", "#7f8c8d"))
+    color = np.where(df.pareto_nominal, "black",
+                     np.where(df.pareto_robust, "#777777", "#cccccc"))
     ax.errorbar(m, r, xerr=df.mismatch_sigma, yerr=yerr, fmt="none",
-                ecolor="#bdc3c7", elinewidth=0.8, zorder=1)
-    ax.scatter(m, r, c=color, s=40, zorder=2, edgecolor="white", linewidth=0.5)
+                ecolor="#dddddd", elinewidth=0.8, zorder=1)
+    ax.scatter(m, r, c=color, s=36, zorder=2, edgecolor="black", linewidth=0.5)
     front = df[df.pareto_nominal].sort_values("abs_mismatch")
     ax.plot(front.abs_mismatch, front.apatite_dE_eV_per_atom,
-            color="#c0392b", lw=1, zorder=1)
+            color="black", lw=1, zorder=1)
     for row in df.itertuples():
         if row.pareto_robust or row.is_baseline:
             ax.annotate(row.formula, (row.abs_mismatch, row.apatite_dE_eV_per_atom),
@@ -137,9 +141,9 @@ def main():
     ax.set_title("RE silicate EBC candidates: CMAS reactivity vs CTE match")
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], marker="o", ls="", color=c, label=l) for c, l in
-                       [("#c0392b", "Pareto front"), ("#e67e22", "robust (within uncertainty)"),
-                        ("#7f8c8d", "dominated")]], loc="lower right", fontsize=8)
-    ax.grid(alpha=0.3)
+                       [("black", "Pareto front"), ("#777777", "robust (within uncertainty)"),
+                        ("#cccccc", "dominated")]], loc="lower right", fontsize=8)
+    ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     for ext in ("png", "svg"):
         fig.savefig(OUT / f"pareto_reactivity_vs_cte.{ext}", dpi=200)
