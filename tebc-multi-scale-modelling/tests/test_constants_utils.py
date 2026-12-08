@@ -87,9 +87,12 @@ def test_voigt_engineering_isotropic():
     lam = E_true * nu / ((1 + nu) * (1 - 2 * nu))
     mu = E_true / (2 * (1 + nu))
     C6 = np.zeros((6, 6))
-    for i in range(3): C6[i, i] = lam + 2 * mu
-    for i, j in [(0, 1), (0, 2), (1, 2)]: C6[i, j] = C6[j, i] = lam
-    for i in range(3, 6): C6[i, i] = mu
+    for i in range(3):
+        C6[i, i] = lam + 2 * mu
+    for i, j in [(0, 1), (0, 2), (1, 2)]:
+        C6[i, j] = C6[j, i] = lam
+    for i in range(3, 6):
+        C6[i, i] = mu
     eng = voigt_to_engineering(C6)
     np.testing.assert_allclose(eng["E"], E_true, rtol=1e-6)
     assert eng["nu_12"] == pytest.approx(nu, rel=1e-6)

@@ -9,12 +9,12 @@ import numpy as np
 def voigt_average(C_list: list, f_list: list) -> np.ndarray:
     """Voigt (iso-strain, upper): C_V = Σ_r f_r C_r"""
     assert abs(sum(f_list) - 1.0) < 1e-6
-    return sum(f * C for f, C in zip(f_list, C_list))
+    return sum(f * C for f, C in zip(f_list, C_list, strict=True))
 
 
 def reuss_average(C_list: list, f_list: list) -> np.ndarray:
     """Reuss (iso-stress, lower): C_R = [Σ_r f_r C_r⁻¹]⁻¹"""
-    S_avg = sum(f * np.linalg.inv(C) for f, C in zip(f_list, C_list))
+    S_avg = sum(f * np.linalg.inv(C) for f, C in zip(f_list, C_list, strict=True))
     return np.linalg.inv(S_avg)
 
 

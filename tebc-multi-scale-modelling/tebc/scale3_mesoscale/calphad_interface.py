@@ -13,8 +13,8 @@ import numpy as np
 try:
     import pycalphad.variables as v
     from pycalphad import Database, calculate, equilibrium
-except ImportError:
-    raise ImportError("pip install pycalphad")
+except ImportError as err:
+    raise ImportError("pip install pycalphad") from err
 
 
 def load_database(tdb_path: str):

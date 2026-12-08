@@ -15,8 +15,8 @@ import numpy as np
 
 try:
     import fipy as fp
-except ImportError:
-    raise ImportError("pip install fipy")
+except ImportError as err:
+    raise ImportError("pip install fipy") from err
 
 
 def interpolation_h(phi: np.ndarray) -> np.ndarray:

@@ -12,6 +12,8 @@ Morris elementary effects:
 
 from __future__ import annotations
 
+import threading
+
 import numpy as np
 import pandas as pd
 
@@ -26,8 +28,8 @@ try:
         from SALib.sample import sobol as sobol_sample
     except ImportError:
         from SALib.sample import saltelli as sobol_sample
-except ImportError:
-    raise ImportError("pip install SALib")
+except ImportError as err:
+    raise ImportError("pip install SALib") from err
 
 
 DEFAULT_TEBC_PROBLEM = {
@@ -163,8 +165,6 @@ def tebc_failure_model(X: np.ndarray,
                 + 2.0 * recession_frac)
     return fail_idx
 
-
-import threading
 
 _PIPELINE_LOCK = threading.Lock()
 

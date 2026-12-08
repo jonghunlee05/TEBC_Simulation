@@ -16,12 +16,14 @@ import numpy as np
 import pytest
 
 from tebc.coupling.homogenization import (
-    cahill_pohl_kappa_min, phani_niyogi_modulus,
+    cahill_pohl_kappa_min,
+    phani_niyogi_modulus,
 )
 from tebc.orchestrator import TEBCConfig, run_pipeline
 from tebc.scale2_md.msd_diffusion import compute_msd
 from tebc.scale3_mesoscale.tgo_kinetics import (
-    robinson_smialek_recession, solve_paralinear,
+    robinson_smialek_recession,
+    solve_paralinear,
 )
 
 

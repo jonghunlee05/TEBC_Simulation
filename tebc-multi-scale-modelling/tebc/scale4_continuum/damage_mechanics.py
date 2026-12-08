@@ -62,9 +62,12 @@ def mazars_damage(eps_tilde: float, eps0: float | None = None,
         MAZARS_B_TENSION,
         MAZARS_EPS0_DEFAULT,
     )
-    if eps0 is None: eps0 = MAZARS_EPS0_DEFAULT
-    if A    is None: A    = MAZARS_A_TENSION
-    if B    is None: B    = MAZARS_B_TENSION
+    if eps0 is None:
+        eps0 = MAZARS_EPS0_DEFAULT
+    if A is None:
+        A = MAZARS_A_TENSION
+    if B is None:
+        B = MAZARS_B_TENSION
     if eps_tilde <= eps0:
         return 0.0
     D = 1.0 - (1.0-A)*eps0/eps_tilde - A*np.exp(-B*(eps_tilde - eps0))
@@ -95,10 +98,14 @@ class TVHCohesiveZone:
         return np.sqrt((delta_n/self.delta_n_c)**2 + (delta_t/self.delta_t_c)**2)
 
     def sigma_lambda(self, lam: float) -> float:
-        if lam <= 0:         return 0.0
-        if lam <= self.l1:   return self.sigma_hat * lam / self.l1
-        if lam <= self.l2:   return self.sigma_hat
-        if lam <= 1.0:       return self.sigma_hat*(1-lam)/(1-self.l2)
+        if lam <= 0:
+            return 0.0
+        if lam <= self.l1:
+            return self.sigma_hat * lam / self.l1
+        if lam <= self.l2:
+            return self.sigma_hat
+        if lam <= 1.0:
+            return self.sigma_hat*(1-lam)/(1-self.l2)
         return 0.0
 
     def tractions(self, delta_n: float, delta_t: float):

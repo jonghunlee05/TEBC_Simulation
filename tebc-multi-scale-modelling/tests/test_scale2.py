@@ -13,7 +13,8 @@ def test_hcacf_delta():
     """HCACF of delta function = constant → κ should converge."""
     n = 10000
     dt = 1e-15
-    J  = np.zeros(n); J[0] = 1.0
+    J  = np.zeros(n)
+    J[0] = 1.0
     t, C = compute_hcacf(J.reshape(-1, 1).repeat(3, axis=1) / np.sqrt(3), dt)
     assert C[0] > 0
 
@@ -124,8 +125,10 @@ class TestScale4:
 class TestCoupling:
     def test_voigt_reuss_bounds(self):
         from tebc.coupling.homogenization import hill_average, reuss_average, voigt_average
-        C1 = np.eye(6) * 200e9; C1[3,3]=C1[4,4]=C1[5,5]=80e9
-        C2 = np.eye(6) *  50e9; C2[3,3]=C2[4,4]=C2[5,5]=20e9
+        C1 = np.eye(6) * 200e9
+        C1[3,3]=C1[4,4]=C1[5,5]=80e9
+        C2 = np.eye(6) *  50e9
+        C2[3,3]=C2[4,4]=C2[5,5]=20e9
         f  = [0.7, 0.3]
         Cv = voigt_average([C1,C2], f)
         Cr = reuss_average([C1,C2], f)

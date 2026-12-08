@@ -18,9 +18,12 @@ def _iso_stiffness(E: float, nu: float) -> np.ndarray:
     lam = E * nu / ((1 + nu) * (1 - 2 * nu))
     mu = E / (2 * (1 + nu))
     C = np.zeros((6, 6))
-    for i in range(3): C[i, i] = lam + 2 * mu
-    for i, j in [(0, 1), (0, 2), (1, 2)]: C[i, j] = C[j, i] = lam
-    for i in range(3, 6): C[i, i] = mu
+    for i in range(3):
+        C[i, i] = lam + 2 * mu
+    for i, j in [(0, 1), (0, 2), (1, 2)]:
+        C[i, j] = C[j, i] = lam
+    for i in range(3, 6):
+        C[i, i] = mu
     return C
 
 

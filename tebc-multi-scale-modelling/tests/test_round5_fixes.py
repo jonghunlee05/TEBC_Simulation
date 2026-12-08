@@ -154,7 +154,8 @@ def test_x_TGO_initial_via_orchestrator():
     """
     from tebc.constants import MATERIALS
     from tebc.scale3_mesoscale.tgo_kinetics import (
-        parabolic_rate_constant, robinson_smialek_recession,
+        parabolic_rate_constant,
+        robinson_smialek_recession,
     )
     bond = MATERIALS["Si_bondcoat"]
     kp_1600 = max(

@@ -226,9 +226,12 @@ def run_pipeline(cfg: TEBCConfig) -> ScaleParameters:
         lam = E*nu/((1+nu)*(1-2*nu))
         mu  = E/(2*(1+nu))
         C6  = np.zeros((6,6))
-        for i in range(3): C6[i,i] = lam + 2*mu
-        for i,j in [(0,1),(0,2),(1,2)]: C6[i,j]=C6[j,i]=lam
-        for i in range(3,6): C6[i,i] = mu
+        for i in range(3):
+            C6[i,i] = lam + 2*mu
+        for i,j in [(0,1),(0,2),(1,2)]:
+            C6[i,j]=C6[j,i]=lam
+        for i in range(3,6):
+            C6[i,i] = mu
         params.C_ijkl = C6
 
     # ── SCALE 2 ──
@@ -334,7 +337,8 @@ def run_pipeline(cfg: TEBCConfig) -> ScaleParameters:
         # Layer-resolved homogenization. The previous code applied a 12 %
         # APS-YSZ porosity to the dense EBC silicate — physically wrong.
         from tebc.coupling.homogenization import (
-            maxwell_eucken_kappa, phani_niyogi_modulus,
+            maxwell_eucken_kappa,
+            phani_niyogi_modulus,
         )
         # Pore-gas κ rises with T; use a simple linear interpolation
         # between still-air at 300 K (~0.026 W/m·K) and ~0.1 at 1600 K.
