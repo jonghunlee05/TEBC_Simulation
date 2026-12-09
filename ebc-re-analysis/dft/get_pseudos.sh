@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p pseudo dl
 get() {  # url file sha256
-  [ -f "dl/$2" ] || curl -sSL --retry 3 --max-time 300 -o "dl/$2" "$1"
+  [ -f "dl/$2" ] || curl -sSL --retry 6 --retry-all-errors --retry-delay 10 --connect-timeout 30 --max-time 900 -o "dl/$2" "$1"
   echo "$3  dl/$2" | sha256sum -c -
 }
 get https://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard_upf.tgz std.tgz \
