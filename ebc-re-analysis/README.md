@@ -23,7 +23,7 @@ Status of the stages in the diagram:
 | Validate against literature | done: CMAS trend reproduced |
 | Pareto scoring, Pareto plot, ranking with uncertainty | done |
 | CMAS composition sweep | done |
-| Targeted DFT check | running: Quantum ESPRESSO on GitHub Actions (see [`dft/`](dft/)) |
+| Targeted DFT check | done: DFT reproduces the screen to within 2.5 meV/atom for Sc, Lu, Yb (see section 7) |
 | Protectiveness, mechanism map | out of scope: they need melt and kinetics models that this framework does not have |
 
 ## Method
@@ -152,12 +152,46 @@ most stable crystalline assemblage.
   monosilicates are ruled out on thermal expansion.
 * So the remaining uncertainty in the Sc₂Si₂O₇ result is not the melt's
   Ca/Si ratio. It is the apatite energies themselves (MACE, prototype
-  structures) and the crystalline-melt approximation. Targeted DFT is the
-  check for the first.
+  structures) and the crystalline-melt approximation. The DFT check
+  (section 7) addresses the first.
 
 ![Composition sweep](output/cmas_sweep.png)
 
 Full table: [`output/cmas_sweep_report.md`](output/cmas_sweep_report.md).
+
+### 7. DFT check
+[`dft/`](dft/), run on GitHub Actions
+([`ebc-dft.yml`](../.github/workflows/ebc-dft.yml)): the apatite reaction
+for the β-disilicates,
+4 RE₂Si₂O₇ + 2 CaSiO₃ → Ca₂RE₈(SiO₄)₆O₂ + 4 SiO₂,
+recomputed entirely with DFT. Quantum ESPRESSO, PBE, PseudoDojo
+norm-conserving pseudopotentials with the 4f shell frozen in the core for
+Lu and Yb (so Yb's partly filled 4f shell never enters), 90 Ry, full cell
+and ion relaxation of all 10 structures from MACE starting points. The
+42-atom apatites take about 2 h per ionic step on a GitHub runner, so
+relaxations resume across jobs; the whole check took about 32 h per
+apatite.
+
+| RE₂Si₂O₇ | DFT (eV/atom) | Screen | DFT − screen |
+|---|---|---|---|
+| Sc | +0.066 | +0.069 | −0.002 |
+| Lu | +0.041 | +0.043 | −0.002 |
+| **Yb (baseline)** | +0.037 | +0.039 | −0.002 |
+| Y | +0.018 | +0.034 | −0.016 |
+
+* **Sc₂Si₂O₇ is ahead of Yb₂Si₂O₇ by 29 meV/atom in DFT**, against 30 in
+  the screen. The patched apatite energies (MACE for Sc and Lu, the radius
+  fit for Yb) are confirmed to within 2.5 meV/atom.
+* Y is the exception, and most of it is a choice of structure: the DFT uses
+  β-Y₂Si₂O₇, the EBC phase, which is 13 meV/atom above the lowest Y₂Si₂O₇
+  polymorph that the screen uses. That accounts for about 11 of the
+  16 meV/atom.
+* Nine of ten relaxations met every convergence criterion. The Yb apatite
+  stopped after 18 ionic steps with the residual force still above the
+  threshold, but with its energy changing by about 0.1 meV per reactant
+  atom per step and a residual pressure of 0.3 kbar. Its value is final to
+  well under 1 meV/atom.
+* Full report: [`output/dft_report.md`](output/dft_report.md).
 
 ## Results so far
 
@@ -205,8 +239,9 @@ What this says:
 * **Sc₂Si₂O₇** is the one candidate that clearly beats Yb₂Si₂O₇ on apatite
   resistance (+0.069 against +0.039 eV/atom, beyond the bounds). Its CTE
   mismatch is the largest of the β-disilicates (+0.7), but still within
-  its uncertainty of the others. This is a model prediction; the DFT check
-  and Sc-specific CMAS experiments are what would confirm it.
+  its uncertainty of the others. DFT confirms the gap (section 7); what
+  would confirm it in practice is a CMAS exposure experiment on
+  Sc₂Si₂O₇.
 * Lu₂Si₂O₇ edges out the baseline on both counts, but by less than the
   uncertainty on either.
 * Sc₂SiO₅ is the most apatite-resistant compound, but its CTE (7.8) is far
