@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "TEBC Simulation: computational screening of rare-earth silicate environmental barrier coatings against CMAS"
+authors:
+  - family-names: Lee
+    given-names: Jonghun
+license: MIT
+repository-code: "https://github.com/jonghunlee05/TEBC_Simulation"
+keywords:
+  - environmental barrier coatings
+  - CMAS
+  - rare-earth silicates
+  - DFT
+  - machine-learned interatomic potentials

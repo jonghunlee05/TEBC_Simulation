@@ -2,6 +2,7 @@
 
 [![Multi-scale modelling CI](https://github.com/jonghunlee05/TEBC_Simulation/actions/workflows/multiscale-ci.yml/badge.svg)](https://github.com/jonghunlee05/TEBC_Simulation/actions/workflows/multiscale-ci.yml)
 [![MLIP benchmark](https://github.com/jonghunlee05/TEBC_Simulation/actions/workflows/mlip-benchmark.yml/badge.svg)](https://github.com/jonghunlee05/TEBC_Simulation/actions/workflows/mlip-benchmark.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Computational materials work on **rare-earth silicate thermal and
 environmental barrier coatings (T/EBCs)**. These coatings protect SiC/SiC
@@ -61,6 +62,12 @@ run whose outputs are committed in the repository.
 * [Quantum ESPRESSO](https://www.quantum-espresso.org) with [PseudoDojo](http://www.pseudo-dojo.org) pseudopotentials
 * Experimental thermal-expansion and CMAS-trend data, cited in
   [`ebc-re-analysis/literature/`](ebc-re-analysis/literature/)
+
+## Citing and licence
+
+To cite this work, use GitHub's "Cite this repository" button
+([`CITATION.cff`](CITATION.cff)). The code and data are released under the
+[MIT licence](LICENSE).
 
 ## Author
 
